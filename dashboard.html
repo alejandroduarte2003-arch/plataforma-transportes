@@ -1185,7 +1185,7 @@
                     <button class="fleet-tab" type="button" data-fleet-tab="parts">Repuestos</button>
                 </div>
                 <div class="fleet-panel active" id="fleet-fuel">
-                    <div class="section-toolbar"><div><h3>Control de combustible</h3><p class="fleet-hint">Cargas, litros, precio y kilometraje.</p></div><button class="primary-button" id="addFuelButton" type="button">+ Registrar combustible</button></div>
+                    <div class="section-toolbar"><div><h3>Control de combustible</h3><p class="fleet-hint">Cargas, litros y kilometraje.</p></div><button class="primary-button" id="addFuelButton" type="button">+ Registrar combustible</button></div><div class="panel" id="serviceOdometerAlerts"><p class="empty-state">Cargando alertas de servicio...</p></div>
                     <div class="toolbar-filters"><input class="field-control" id="fuelSearch" type="search" placeholder="Buscar vehículo o proveedor"><input class="field-control" id="fuelPeriodFilter" type="month" aria-label="Filtrar período"></div>
                     <div class="panel table-panel"><div class="table-wrapper"><table><thead><tr><th>Fecha</th><th>Vehículo</th><th>Litros</th><th>Precio / litro</th><th>Total</th><th>Odómetro</th><th>Proveedor</th><th>Acciones</th></tr></thead><tbody id="fuelTableBody"><tr><td colspan="8" class="empty-state">Cargando...</td></tr></tbody></table></div></div>
                 </div>
@@ -1426,7 +1426,8 @@
                         permission.can_access === true &&
                         Object.prototype.hasOwnProperty.call(moduleNames, permission.module_code) &&
                         permission.module_code !== "inicio" &&
-                        permission.module_code !== "administracion"
+                        permission.module_code !== "administracion" &&
+                        permission.module_code !== "finanzas"
                     ) {
                         allowedModules.add(permission.module_code);
                     }
@@ -1775,6 +1776,8 @@
             vehicleForm.elements.is_school_bus.checked = vehicle.isSchoolBus === true;
             vehicleForm.elements.service_interval_km.value = vehicle.serviceIntervalKm ?? "";
         }
+        const adminOnlyFields=["vehicleIsSchoolBus","vehicleServiceInterval"];
+        adminOnlyFields.forEach(id=>{const el=document.getElementById(id);if(el?.closest(".form-field"))el.closest(".form-field").hidden=!allowedModules.has("administracion");});
         vehicleModal.classList.add("open");
         vehicleModal.setAttribute("aria-hidden", "false");
     }
@@ -2422,11 +2425,23 @@
         const rows=vehicleParts.filter(x=>(fleetVehicleLabel(x.vehicleId)+" "+x.partName+" "+x.supplier).toLowerCase().includes(q)&&(!action||x.action===action));
         document.getElementById("partsTableBody").innerHTML=rows.length?rows.map(x=>`<tr><td>${x.replacementDate}</td><td>${escapeHtml(fleetVehicleLabel(x.vehicleId))}</td><td>${escapeHtml(x.partName)}</td><td>${x.action}</td><td>${x.quantity}</td><td><strong>${fleetMoney(x.totalCost)}</strong></td><td>${escapeHtml(x.supplier||"—")}</td><td><div class="table-actions"><button class="table-action" data-edit-part="${x.id}">Editar</button><button class="table-action" data-delete-part="${x.id}">Eliminar</button></div></td></tr>`).join(""):'<tr><td colspan="8" class="empty-state">No hay repuestos registrados.</td></tr>';
     }
-    function renderFleet(){renderFleetSummary();renderFuel();renderMaintenance();renderParts();refreshFleetVehicleOptions();}
+    function renderServiceOdometerAlerts(){
+        const box=document.getElementById("serviceOdometerAlerts");if(!box)return;
+        const alerts=vehicles.filter(v=>Number(v.serviceIntervalKm)>0).map(v=>{
+            const last=maintenanceRecords.filter(m=>m.vehicleId===v.id&&m.status==="Completado"&&Number.isFinite(Number(m.odometer))&&m.odometer!==null).sort((a,b)=>String(b.serviceDate).localeCompare(String(a.serviceDate)))[0];
+            const current=fuelEntries.filter(f=>f.vehicleId===v.id&&f.odometer!==null&&f.odometer!==undefined).reduce((max,f)=>Math.max(max,Number(f.odometer)||0),Number(last?.odometer||0));
+            if(!last)return {vehicle:v,missing:true};
+            const next=Number(last.odometer)+Number(v.serviceIntervalKm),remaining=next-current;
+            return {vehicle:v,missing:false,next,current,remaining};
+        });
+        const visible=alerts.filter(a=>a.missing||a.remaining<=1000);
+        box.innerHTML=visible.length?'<h3 style="font-size:13px;margin-bottom:10px">Alertas de mantenimiento por kilometraje</h3>'+visible.map(a=>'<div style="padding:10px 0;border-bottom:1px solid #e5e7eb"><strong>'+escapeHtml(a.vehicle.code+' · '+a.vehicle.plate)+'</strong><p style="font-size:11px;color:#6b7280;margin-top:4px">'+(a.missing?'Registra el odómetro del último servicio para activar el control.':a.remaining<=0?'<strong style="color:#b91c1c">Servicio requerido</strong> · Se superó el kilometraje programado. Próximo servicio: '+a.next.toLocaleString('es-GT')+' km.':'<strong style="color:#92400e">Servicio próximo</strong> · Faltan '+a.remaining.toLocaleString('es-GT')+' km. Próximo servicio: '+a.next.toLocaleString('es-GT')+' km.')+'</p></div>').join(""):'<p class="empty-state">No hay servicios próximos. Configura el intervalo de servicio en la ficha de cada vehículo.</p>';
+    }
+    function renderFleet(){renderFleetSummary();renderFuel();renderMaintenance();renderParts();renderServiceOdometerAlerts();refreshFleetVehicleOptions();}
     async function loadFlotaData(){
         try{
             const [vr,fr,mr,pr]=await Promise.all([
-                supabase.from("vehicles").select("id,code,plate,type,capacity,brand,model,status,notes").order("code"),
+                supabase.from("vehicles").select("id,code,plate,type,capacity,brand,model,status,notes,is_school_bus,service_interval_km").order("code"),
                 supabase.from("fuel_entries").select(allowedModules.has("finanzas") ? "*" : "id,vehicle_id,entry_date,gallons,odometer,kilometers_driven,supplier,notes,created_by,created_at,updated_at,previous_odometer").order("entry_date",{ascending:false}),
                 supabase.from("maintenance_records").select(allowedModules.has("finanzas") ? "*" : "id,vehicle_id,service_date,maintenance_type,description,provider,odometer,next_service_date,status,notes,created_by,created_at,updated_at").order("service_date",{ascending:false}),
                 supabase.from("vehicle_parts").select(allowedModules.has("finanzas") ? "*" : "id,vehicle_id,replacement_date,part_name,action,quantity,supplier,odometer,notes,created_by,created_at,updated_at").order("replacement_date",{ascending:false})
