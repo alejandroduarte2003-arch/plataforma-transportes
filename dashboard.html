@@ -1229,7 +1229,7 @@
                             <button class="primary-button" id="addReceivableButton" type="button">+ Nueva cuenta</button>
                         </div>
                         <div class="toolbar-filters"><input class="field-control" id="receivableSearch" type="search" placeholder="Buscar cliente o servicio"><select class="field-control" id="receivableStatusFilter"><option value="">Todos los estados</option><option>Pendiente</option><option>Parcial</option><option>Pagada</option><option>Cancelada</option></select></div>
-                        <div class="panel table-panel"><div class="table-wrapper"><table><thead><tr><th>Cliente</th><th>Servicio</th><th>Fecha</th><th>Vencimiento</th><th>Total</th><th>Abonado</th><th>Saldo</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="receivablesTableBody"><tr><td colspan="9" class="empty-state">Cargando...</td></tr></tbody></table></div></div>
+                        <div class="panel table-panel"><div class="table-wrapper"><table><thead><tr><th>Cliente</th><th>Servicio</th><th>Fecha</th><th>Vencimiento</th><th>Total</th><th>Abonado</th><th>Saldo</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="receivablesTableBody"><tr><td colspan="9" class="empty-state">Cargando...</td></tr></tbody></table></div></div><div class="section-toolbar" style="margin-top:22px"><div><h3>Historial de cobros</h3><p class="personal-hint">Cambia el estado de un abono sin crear movimientos duplicados.</p></div><select class="field-control" id="collectionStatusFilter"><option value="">Todos los estados</option><option>Pagado</option><option>Cancelado</option></select></div><div class="panel table-panel"><div class="table-wrapper"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Referencia</th><th>Monto</th><th>Estado</th></tr></thead><tbody id="financialCollectionsTableBody"><tr><td colspan="5" class="empty-state">Cargando...</td></tr></tbody></table></div></div>
                     </div>
                     <div class="personal-panel" id="finance-pagos">
                         <div class="section-toolbar">
@@ -2571,6 +2571,15 @@
         if(b.dataset.financeTab==="reportes")renderFinanceReport();
     }));
     const collectionTotal=id=>financialCollections.filter(x=>x.receivable_id===id&&x.status!=="Cancelado").reduce((s,x)=>s+Number(x.amount||0),0);
+    function renderCollections(){
+        const filter=document.getElementById("collectionStatusFilter").value;
+        const rows=financialCollections.filter(x=>(x.status||"Pagado")===(filter||x.status||"Pagado"));
+        document.getElementById("financialCollectionsTableBody").innerHTML=rows.length?rows.map(x=>{
+            const account=financialReceivables.find(r=>r.id===x.receivable_id);
+            const status=x.status||"Pagado";
+            return '<tr><td>'+(x.payment_date||"—")+'</td><td>'+escapeHtml(account?.client_name||"Cliente no disponible")+'</td><td>'+escapeHtml(x.reference||"—")+'</td><td>'+financeMoney(x.amount)+'</td><td><select class="field-control" data-collection-status="'+x.id+'"><option'+(status==="Pagado"?" selected":"")+' value="Pagado">Pagado</option><option'+(status==="Cancelado"?" selected":"")+' value="Cancelado">Cancelado</option></select></td></tr>';
+        }).join(""):'<tr><td colspan="5" class="empty-state">No hay cobros para este estado.</td></tr>';
+    }
     const receivableBalance=x=>Math.max(0,Number(x.amount)-collectionTotal(x.id));
     const receivableComputedStatus=x=>x.status==="Cancelada"?"Cancelada":receivableBalance(x)<=0.009?"Pagada":collectionTotal(x.id)>0?"Parcial":"Pendiente";
     function renderReceivables(){
@@ -2687,7 +2696,7 @@
         setTimeout(()=>URL.revokeObjectURL(url),1000);
     }
     document.getElementById("generateFinanceReportButton").addEventListener("click",generateFinanceReport);
-    function renderFinance(){renderReceivables();renderExpenses();renderFinanceSummary();renderFinanceReport();}
+    function renderFinance(){renderReceivables();renderCollections();renderExpenses();renderFinanceSummary();renderFinanceReport();}
     async function loadFinanceData(){
         try{
             const results=await Promise.all([
@@ -2789,6 +2798,24 @@
     document.getElementById("receivableStatusFilter").addEventListener("change",renderReceivables);
     document.getElementById("expenseSearch").addEventListener("input",renderExpenses);
     document.getElementById("expenseStatusFilter").addEventListener("change",renderExpenses);
+    document.getElementById("collectionStatusFilter").addEventListener("change",renderCollections);
+    document.getElementById("financialCollectionsTableBody").addEventListener("change",async e=>{
+        const select=e.target.closest("[data-collection-status]");if(!select)return;
+        const id=select.dataset.collectionStatus,status=select.value;
+        if(!confirm("¿Confirmas cambiar el estado de este cobro a "+status+"? Los totales se recalcularán sin duplicar movimientos.")){await loadFinanceData();return;}
+        const {error}=await supabase.from("financial_collections").update({status}).eq("id",id);
+        if(error){showOperationError(error,"actualizar el estado del cobro");await loadFinanceData();return;}
+        const collection=financialCollections.find(x=>x.id===id);
+        const account=financialReceivables.find(x=>x.id===collection?.receivable_id);
+        if(account&&account.status!=="Cancelada"){
+            const paid=financialCollections.filter(x=>x.receivable_id===account.id&&(x.id===id?status:(x.status||"Pagado"))!=="Cancelado").reduce((sum,x)=>sum+Number(x.amount||0),0);
+            const balance=Math.max(0,Number(account.amount)-paid);
+            const nextStatus=balance<=0.009?"Pagada":paid>0?"Parcial":"Pendiente";
+            const result=await supabase.from("financial_receivables").update({status:nextStatus}).eq("id",account.id);
+            if(result.error){showOperationError(result.error,"actualizar el saldo de la cuenta por cobrar");}
+        }
+        await loadFinanceData();
+    });
     document.getElementById("financePeriodFilter").addEventListener("change",renderFinanceReport);
     document.getElementById("receivableTrip").addEventListener("change",e=>{
         const trip=financeTrips.find(x=>x.id===e.target.value);
