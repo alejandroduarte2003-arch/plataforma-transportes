@@ -2557,7 +2557,7 @@
     // FINANZAS
     // =====================================
     let financialReceivables=[], financialCollections=[], financialExpenses=[];
-    let financeFuel=[], financeMaintenance=[], financeParts=[], financePayroll=[], financeTrips=[];
+    let financeFuel=[], financeMaintenance=[], financeParts=[], financePayroll=[], financeTrips=[], financeSchoolPayments=[];
     let editingReceivableId=null, editingExpenseId=null;
     const financeToday=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
     const financeMoney=value=>formatQuetzales(Number(value||0));
@@ -2600,7 +2600,7 @@
     }
     function financeInPeriod(date,period){return !period||String(date||"").startsWith(period);}
     function renderFinanceSummary(){
-        const income=financialCollections.filter(x=>x.status!=="Cancelado").reduce((s,x)=>s+Number(x.amount||0),0);
+        const income=financialCollections.filter(x=>x.status!=="Cancelado").reduce((s,x)=>s+Number(x.amount||0),0)+financeSchoolPayments.filter(x=>x.payment_status==="Realizado").reduce((s,x)=>s+Number(x.amount||0),0);
         const fleet=financeFuel.reduce((s,x)=>s+Number(x.total_cost||0),0)+financeMaintenance.filter(x=>x.status==="Completado").reduce((s,x)=>s+Number(x.cost||0),0)+financeParts.reduce((s,x)=>s+Number(x.total_cost||0),0);
         const payroll=financePayroll.filter(x=>x.status==="Pagada").reduce((s,x)=>s+Number(x.net_pay||0),0);
         const other=financialExpenses.filter(x=>x.status==="Pagado").reduce((s,x)=>s+Number(x.amount||0),0);
@@ -2613,7 +2613,7 @@
     }
     function renderFinanceReport(){
         const period=document.getElementById("financePeriodFilter").value;
-        const income=financialCollections.filter(x=>x.status!=="Cancelado"&&financeInPeriod(x.payment_date,period)).reduce((s,x)=>s+Number(x.amount||0),0);
+        const income=financialCollections.filter(x=>x.status!=="Cancelado"&&financeInPeriod(x.payment_date,period)).reduce((s,x)=>s+Number(x.amount||0),0)+financeSchoolPayments.filter(x=>x.payment_status==="Realizado"&&financeInPeriod(x.paid_at,period)).reduce((s,x)=>s+Number(x.amount||0),0);
         const fuel=financeFuel.filter(x=>financeInPeriod(x.entry_date,period)).reduce((s,x)=>s+Number(x.total_cost||0),0);
         const maintenance=financeMaintenance.filter(x=>x.status==="Completado"&&financeInPeriod(x.service_date,period)).reduce((s,x)=>s+Number(x.cost||0),0);
         const parts=financeParts.filter(x=>financeInPeriod(x.replacement_date,period)).reduce((s,x)=>s+Number(x.total_cost||0),0);
@@ -2631,13 +2631,14 @@
     function generateFinanceReport(){
         const period=document.getElementById("financePeriodFilter").value;
         const collections=financialCollections.filter(x=>x.status!=="Cancelado"&&financeInPeriod(x.payment_date,period));
+        const schoolPayments=financeSchoolPayments.filter(x=>x.payment_status==="Realizado"&&financeInPeriod(x.paid_at,period));
         const fuel=financeFuel.filter(x=>financeInPeriod(x.entry_date,period));
         const maintenance=financeMaintenance.filter(x=>x.status==="Completado"&&financeInPeriod(x.service_date,period));
         const parts=financeParts.filter(x=>financeInPeriod(x.replacement_date,period));
         const payroll=financePayroll.filter(x=>x.status==="Pagada"&&financeInPeriod(x.payment_date,period));
         const expenses=financialExpenses.filter(x=>x.status==="Pagado"&&financeInPeriod(x.payment_date,period));
         const sum=(items,key)=>items.reduce((total,item)=>total+Number(item[key]||0),0);
-        const incomeTotal=sum(collections,"amount");
+        const incomeTotal=sum(collections,"amount")+sum(schoolPayments,"amount");
         const fuelTotal=sum(fuel,"total_cost");
         const maintenanceTotal=sum(maintenance,"cost");
         const partsTotal=sum(parts,"total_cost");
@@ -2660,6 +2661,7 @@
             const account=financialReceivables.find(r=>r.id===item.receivable_id);
             detail.push([item.payment_date||"","Ingreso",account?"Cobro · "+(account.client_name||"Cliente"):"Cobro recibido",Number(item.amount||0)]);
         });
+        schoolPayments.forEach(item=>detail.push([String(item.paid_at||"").slice(0,10),"Ingreso","Pago de transporte escolar",Number(item.amount||0)]));
         fuel.forEach(item=>detail.push([item.entry_date||"","Egreso","Combustible",Number(item.total_cost||0)]));
         maintenance.forEach(item=>detail.push([item.service_date||"","Egreso","Mantenimiento completado",Number(item.cost||0)]));
         parts.forEach(item=>detail.push([item.replacement_date||"","Egreso","Repuestos",Number(item.total_cost||0)]));
@@ -2707,10 +2709,11 @@
                 supabase.from("maintenance_records").select("service_date,cost,status"),
                 supabase.from("vehicle_parts").select("replacement_date,total_cost"),
                 supabase.from("payroll_records").select("payment_date,net_pay,status").is("deleted_at",null),
-                supabase.from("trips").select("id,date,origin,destination,service_type,income,status,responsible").neq("status","Cancelado").order("date",{ascending:false})
+                supabase.from("trips").select("id,date,origin,destination,service_type,income,status,responsible").neq("status","Cancelado").order("date",{ascending:false}),
+                supabase.from("school_student_payments").select("paid_at,amount,payment_status")
             ]);
             for(const r of results)if(r.error)throw r.error;
-            [financialReceivables,financialCollections,financialExpenses,financeFuel,financeMaintenance,financeParts,financePayroll,financeTrips]=results.map(r=>r.data||[]);
+            [financialReceivables,financialCollections,financialExpenses,financeFuel,financeMaintenance,financeParts,financePayroll,financeTrips,financeSchoolPayments]=results.map(r=>r.data||[]);
             renderFinance();
         }catch(error){showOperationError(error,"cargar la información financiera");}
     }
