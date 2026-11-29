@@ -3102,7 +3102,7 @@
         <div class="form-field full"><label>Vehículo *</label><select id="fuelVehicle" required></select></div>
         <div class="form-field"><label>Fecha *</label><input id="fuelDate" type="date" required></div><div class="form-field"><label>Litros *</label><input id="fuelLiters" type="number" min=".01" step=".01" required></div>
         <div class="form-field"><label>Precio por litro (Q) *</label><input id="fuelPrice" type="number" min="0" step=".001" required></div><div class="form-field"><label>Costo total (Q)</label><input id="fuelCost" type="number" min="0" step=".01" readonly></div>
-        <div class="form-field"><label>Odómetro (km)</label><input id="fuelOdometer" type="number" min="0" step="1"></div><div class="form-field"><label>Proveedor / gasolinera</label><input id="fuelSupplier" maxlength="150"></div>
+        <div class="form-field"><label>Odómetro (km)</label><input id="fuelOdometer" type="number" min="0" step="1" required></div><div class="form-field"><label>Proveedor / gasolinera</label><input id="fuelSupplier" maxlength="150"></div>
         <div class="form-field full"><label>Observaciones</label><textarea id="fuelNotes" maxlength="1000"></textarea></div></div><div class="form-actions"><button class="secondary-button" type="button" data-close-fleet="fuelModal">Cancelar</button><button class="primary-button" type="submit">Guardar registro</button></div></form></div></div>
 
     <div class="modal-backdrop" id="maintenanceModal" aria-hidden="true"><div class="modal" role="dialog" aria-modal="true"><div class="modal-header"><h2 id="maintenanceModalTitle">Registrar mantenimiento</h2><button class="modal-close" type="button" data-close-fleet="maintenanceModal">×</button></div><form id="maintenanceForm"><div class="form-grid">
@@ -3110,7 +3110,7 @@
         <div class="form-field"><label>Fecha del servicio *</label><input id="maintenanceDate" type="date" required></div><div class="form-field"><label>Tipo de mantenimiento *</label><input id="maintenanceType" maxlength="100" required placeholder="Ej. Servicio preventivo"></div>
         <div class="form-field full"><label>Descripción</label><input id="maintenanceDescription" maxlength="250"></div>
         <div class="form-field"><label>Taller / proveedor</label><input id="maintenanceProvider" maxlength="150"></div><div class="form-field"><label>Costo (Q) *</label><input id="maintenanceCost" type="number" min="0" step=".01" required></div>
-        <div class="form-field"><label>Odómetro (km)</label><input id="maintenanceOdometer" type="number" min="0"></div><div class="form-field"><label>Próximo mantenimiento</label><input id="maintenanceNextDate" type="date"></div>
+        <div class="form-field"><label>Odómetro (km)</label><input id="maintenanceOdometer" type="number" min="0" step="1" required></div><div class="form-field"><label>Próximo mantenimiento</label><input id="maintenanceNextDate" type="date"></div>
         <div class="form-field"><label>Estado</label><select id="maintenanceStatus"><option>Pendiente</option><option>En proceso</option><option selected>Completado</option><option>Cancelado</option></select></div>
         <div class="form-field full"><label>Observaciones</label><textarea id="maintenanceNotes" maxlength="1000"></textarea></div></div><div class="form-actions"><button class="secondary-button" type="button" data-close-fleet="maintenanceModal">Cancelar</button><button class="primary-button" type="submit">Guardar mantenimiento</button></div></form></div></div>
 
