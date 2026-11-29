@@ -781,12 +781,12 @@ async function enableGallonsFuel() {
   const head=tbody.closest("table")?.querySelector("thead");
   if(head)head.innerHTML="<tr><th>Fecha</th><th>Vehículo</th><th>Galones</th><th>Precio / galón</th><th>Total</th><th>Odómetro</th><th>Km recorridos</th><th>Proveedor</th><th>Acciones</th></tr>";
   const load=async()=>{
-    const fuelSource=allowed.has("finanzas")?"finance_fuel_entries":"fuel_entries_operational";
+    const fuelSource="fuel_entries_operational";
     const [fr,vr]=await Promise.all([supabase.from(fuelSource).select("*").order("entry_date",{ascending:false}),supabase.from("vehicles").select("id,code,plate")]);
     if(fr.error)throw fr.error;if(vr.error)throw vr.error;
     fuel=fr.data||[];vehicles=vr.data||[];
     renderingFuel=true;
-    tbody.innerHTML=fuel.length?fuel.map(x=>'<tr><td>'+esc(x.entry_date)+'</td><td>'+esc(vehicles.find(v=>v.id===x.vehicle_id)?.code||"—")+'</td><td>'+Number(x.gallons||0).toFixed(2)+'</td><td>'+(allowed.has("finanzas")?money(x.price_per_gallon):"—")+'</td><td><strong>'+(allowed.has("finanzas")?money(x.total_cost):"—")+'</strong></td><td>'+(x.odometer??"—")+'</td><td>'+(x.kilometers_driven==null?"—":Number(x.kilometers_driven).toLocaleString("es-GT")+" km")+'</td><td>'+esc(x.supplier||"—")+'</td><td><div class="ext-actions"><button class="ext-action light" data-ext-edit-fuel="'+x.id+'">Editar</button><button class="ext-action light" data-ext-del-fuel="'+x.id+'">Eliminar</button></div></td></tr>').join(""):'<tr><td colspan="9" class="empty-state">No hay cargas registradas.</td></tr>';
+    tbody.innerHTML=fuel.length?fuel.map(x=>'<tr><td>'+esc(x.entry_date)+'</td><td>'+esc(vehicles.find(v=>v.id===x.vehicle_id)?.code||"—")+'</td><td>'+Number(x.gallons||0).toFixed(2)+'</td><td>'+"—"+'</td><td><strong>'+"—"+'</strong></td><td>'+(x.odometer??"—")+'</td><td>'+(x.kilometers_driven==null?"—":Number(x.kilometers_driven).toLocaleString("es-GT")+" km")+'</td><td>'+esc(x.supplier||"—")+'</td><td><div class="ext-actions"><button class="ext-action light" data-ext-edit-fuel="'+x.id+'">Editar</button><button class="ext-action light" data-ext-del-fuel="'+x.id+'">Eliminar</button></div></td></tr>').join(""):'<tr><td colspan="9" class="empty-state">No hay cargas registradas.</td></tr>';
   };
   const obs=new MutationObserver(()=>{
     if(renderingFuel){renderingFuel=false;return;}
@@ -811,9 +811,8 @@ async function enableGallonsFuel() {
     e.preventDefault();e.stopImmediatePropagation();
     const gallons=Number($("fuelLiters").value),price=Number($("fuelPrice").value),odo=$("fuelOdometer").value?Number($("fuelOdometer").value):null;
     if(gallons<=0||price<0)return notify("Ingresa galones y precio válidos.");
-    const financeAccess=allowed.has("finanzas");
-    const safePrice=financeAccess?price:0;
-    const p={vehicle_id:$("fuelVehicle").value,entry_date:$("fuelDate").value,gallons,price_per_gallon:safePrice,liters:Number((gallons*3.785411784).toFixed(3)),price_per_liter:Number((safePrice/3.785411784).toFixed(4)),total_cost:Number((gallons*safePrice).toFixed(2)),odometer:odo,supplier:$("fuelSupplier").value.trim(),notes:$("fuelNotes").value.trim(),created_by:userId};
+    const p={vehicle_id:$("fuelVehicle").value,entry_date:$("fuelDate").value,gallons,liters:Number((gallons*3.785411784).toFixed(3)),odometer:odo,supplier:$("fuelSupplier").value.trim(),notes:$("fuelNotes").value.trim(),created_by:userId};
+    if(!editingFuelId)Object.assign(p,{price_per_gallon:0,price_per_liter:0,total_cost:0});
     const q=editingFuelId?supabase.from("fuel_entries").update(p).eq("id",editingFuelId):supabase.from("fuel_entries").insert(p);
     const {error}=await q;if(error)return fail("guardar el combustible",error);
     editingFuelId=null;$("fuelModal").classList.remove("open");form.reset();await load();
