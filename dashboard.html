@@ -2233,28 +2233,8 @@
         const target=document.getElementById("employeeProfileContent");
         target.dataset.employeeId=employeeId;
         document.getElementById("employeeProfileTitle").textContent=worker.fullName;
-        target.innerHTML='<p class="form-message">Cargando historial de planillas...</p>';
+        target.innerHTML='<div class="employee-profile-meta"><span><strong>Puesto:</strong> '+escapeHtml(worker.position||"—")+'</span><span><strong>Teléfono:</strong> '+escapeHtml(worker.phone||"—")+'</span><span><strong>Estado:</strong> '+escapeHtml(worker.status)+'</span><span><strong>Fecha de ingreso:</strong> '+escapeHtml(worker.hireDate||"—")+'</span></div><p class="form-message">La información de salarios, préstamos y planillas se consulta únicamente en Finanzas.</p>';
         openPersonalModal("employeeProfileModal");
-        const {data,error}=await supabase.from("payroll_records").select("*").eq("employee_id",employeeId).order("period",{ascending:false}).order("fortnight",{ascending:false});
-        if(error){target.innerHTML='<p class="form-message">No se pudo cargar el historial de planillas. '+escapeHtml(error.message)+'</p>';return;}
-        const rows=data||[],activeRows=rows.filter(x=>!x.deleted_at),paid=activeRows.filter(x=>x.status==="Pagada"),pending=activeRows.filter(x=>x.status==="Pendiente");
-        const sum=(items)=>items.reduce((s,x)=>s+Number(x.net_pay||0),0);
-        const canManagePayroll=allowedModules.has("finanzas");
-        target.innerHTML='<div class="stats-grid employee-profile-stats">'+
-            '<div class="stat-card"><span>Quincenas registradas</span><h2>'+activeRows.length+'</h2></div>'+
-            '<div class="stat-card"><span>Total pagado</span><h2>'+money(sum(paid))+'</h2></div>'+
-            '<div class="stat-card"><span>Pendiente de pago</span><h2>'+money(sum(pending))+'</h2></div></div>'+
-            '<div class="employee-profile-meta"><span><strong>Puesto:</strong> '+escapeHtml(worker.position||"—")+'</span><span><strong>Teléfono:</strong> '+escapeHtml(worker.phone||"—")+'</span><span><strong>Estado:</strong> '+escapeHtml(worker.status)+'</span></div>'+
-            '<h3 class="employee-profile-heading">Historial de planillas</h3>'+
-            (rows.length?'<div class="table-wrapper"><table class="employee-profile-table"><thead><tr><th>Período</th><th>Sueldo base</th><th>KPI (Quejas / Limpieza / Retrasos)</th><th>Bono</th><th>Préstamo</th><th>Otras deducciones</th><th>Neto</th><th>Estado</th>'+(canManagePayroll?'<th>Acción</th>':'')+'</tr></thead><tbody>'+
-            rows.map(x=>{
-                const deleted=!!x.deleted_at;
-                const statusLabel=deleted?"Eliminada":x.status;
-                const statusDate=deleted?new Date(x.deleted_at).toLocaleString("es-GT"):(x.payment_date?x.payment_date:"");
-                const actions=canManagePayroll&&!deleted&&x.status==="Pendiente"?'<button class="table-action" data-profile-payroll-paid="'+x.id+'">Marcar pagada</button> <button class="table-action" data-profile-payroll-delete="'+x.id+'">Eliminar</button>':"—";
-                return '<tr'+(deleted?' class="payroll-deleted-row"':'')+'><td>'+escapeHtml(String(x.period).slice(0,7))+' · '+(Number(x.fortnight)===1?'1.ª quincena':'2.ª quincena')+'</td><td>'+money(x.base_salary)+'</td><td>'+(x.kpi_percentage==null?'—':Number(x.kpi_percentage).toFixed(1)+'%')+'<br><small>Q:'+ (x.kpi_complaints??'—')+' · L:'+ (x.kpi_cleanliness??'—')+' · R:'+ (x.kpi_delays??'—')+'</small></td><td>'+money(x.bonuses)+'</td><td>'+money(x.loan_deduction)+'</td><td>'+money(x.other_deductions)+'</td><td><strong>'+money(x.net_pay)+'</strong></td><td><span class="status-pill">'+escapeHtml(statusLabel)+'</span>'+(statusDate?'<br><small>'+(deleted?'Borrado el ':'Pagado el ')+escapeHtml(statusDate)+'</small>':'')+'</td>'+(canManagePayroll?'<td>'+actions+'</td>':'')+'</tr>';
-            }).join("")+
-            '</tbody></table></div>':'<p class="form-message">Este trabajador todavía no tiene planillas registradas.</p>');
     }
         function renderEmployees(){
         const q=document.getElementById("employeeSearch").value.trim().toLowerCase(),st=document.getElementById("employeeStatusFilter").value;
@@ -2274,15 +2254,11 @@
     function renderPersonal(){renderPersonalSummary();renderEmployees();renderLoans();renderPayroll();refreshPersonalSelects();}
     async function loadPersonalData(){
         try{
-            const [er,lr,pr]=await Promise.all([
-                supabase.from("employees_operational").select("*").order("full_name"),
-                supabase.from("employee_loans").select("*").order("created_at",{ascending:false}),
-                supabase.from("payroll_records").select("*").is("deleted_at",null).order("period",{ascending:false})
-            ]);
-            if(er.error)throw er.error;if(lr.error)throw lr.error;if(pr.error)throw pr.error;
-            employees=(er.data||[]).map(x=>({id:x.id,fullName:x.full_name,dpi:x.dpi||"",position:x.position||"",phone:x.phone||"",hireDate:x.hire_date||"",baseSalary:0,status:x.status,notes:x.notes||""}));
-            employeeLoans=(lr.data||[]).map(x=>({id:x.id,employeeId:x.employee_id,reason:x.reason||"",amount:Number(x.amount),balance:Number(x.balance),installmentAmount:Number(x.installment_amount),installmentsTotal:x.installments_total,installmentsPaid:x.installments_paid,startDate:x.start_date,status:x.status,notes:x.notes||""}));
-            payrollRecords=(pr.data||[]).map(x=>({id:x.id,employeeId:x.employee_id,period:x.period,fortnight:Number(x.fortnight||1),kpiComplaints:x.kpi_complaints,kpiCleanliness:x.kpi_cleanliness,kpiDelays:x.kpi_delays,kpiPercentage:x.kpi_percentage==null?null:Number(x.kpi_percentage),baseSalary:Number(x.base_salary),bonuses:Number(x.bonuses),otherDeductions:Number(x.other_deductions),loanDeduction:Number(x.loan_deduction),netPay:Number(x.net_pay),status:x.status,paymentDate:x.payment_date||"",notes:x.notes||""}));
+            const {data,error}=await supabase.from("employees_operational").select("*").order("full_name");
+            if(error)throw error;
+            employees=(data||[]).map(x=>({id:x.id,fullName:x.full_name,dpi:x.dpi||"",position:x.position||"",phone:x.phone||"",hireDate:x.hire_date||"",baseSalary:0,status:x.status,notes:x.notes||""}));
+            // Préstamos y planillas se administran exclusivamente dentro de Finanzas.
+            employeeLoans=[];payrollRecords=[];
             renderPersonal();
         }catch(error){showOperationError(error,"cargar los registros de Personal");}
     }
