@@ -747,7 +747,8 @@ async function enableGallonsFuel() {
   const head=tbody.closest("table")?.querySelector("thead");
   if(head)head.innerHTML="<tr><th>Fecha</th><th>Vehículo</th><th>Galones</th><th>Precio / galón</th><th>Total</th><th>Odómetro</th><th>Km recorridos</th><th>Proveedor</th><th>Acciones</th></tr>";
   const load=async()=>{
-    const [fr,vr]=await Promise.all([supabase.from("fuel_entries_operational").select("*").order("entry_date",{ascending:false}),supabase.from("vehicles").select("id,code,plate")]);
+    const fuelSource=allowed.has("finanzas")?"finance_fuel_entries":"fuel_entries_operational";
+    const [fr,vr]=await Promise.all([supabase.from(fuelSource).select("*").order("entry_date",{ascending:false}),supabase.from("vehicles").select("id,code,plate")]);
     if(fr.error)throw fr.error;if(vr.error)throw vr.error;
     fuel=fr.data||[];vehicles=vr.data||[];
     renderingFuel=true;
