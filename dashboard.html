@@ -2610,7 +2610,7 @@
     function renderExpenses(){
         const q=document.getElementById("expenseSearch").value.trim().toLowerCase(),st=document.getElementById("expenseStatusFilter").value;
         const rows=financialExpenses.filter(x=>(x.concept+" "+x.supplier+" "+x.category).toLowerCase().includes(q)&&(!st||x.status===st));
-        document.getElementById("expensesTableBody").innerHTML=rows.length?rows.map(x=>`<tr><td>${x.expense_date}</td><td>${escapeHtml(x.category)}</td><td><strong>${escapeHtml(x.concept)}</strong></td><td>${escapeHtml(x.supplier||"—")}</td><td>${financeMoney(x.amount)}</td><td><span class="status-pill">${x.status}</span></td><td>${x.payment_date||"—"}</td><td><div class="table-actions">${x.status==="Pendiente"?'<button class="table-action" data-pay-expense="'+x.id+'">Marcar pagado</button>':""}<button class="table-action" data-edit-expense="${x.id}">Editar</button><button class="table-action" data-delete-expense="${x.id}">Eliminar</button></div></td></tr>`).join(""):'<tr><td colspan="8" class="empty-state">No hay gastos adicionales registrados.</td></tr>';
+        document.getElementById("expensesTableBody").innerHTML=rows.length?rows.map(x=>`<tr><td>${x.expense_date}</td><td>${escapeHtml(x.category)}</td><td><strong>${escapeHtml(x.concept)}</strong></td><td>${escapeHtml(x.supplier||"—")}</td><td>${financeMoney(x.amount)}</td><td><select class="field-control" data-expense-status="${x.id}"><option value="Pendiente"${x.status==="Pendiente"?" selected":""}>Pendiente</option><option value="Pagado"${x.status==="Pagado"?" selected":""}>Pagado</option><option value="Cancelado"${x.status==="Cancelado"?" selected":""}>Cancelado</option></select></td><td>${x.payment_date||"—"}</td><td><div class="table-actions"><button class="table-action" data-edit-expense="${x.id}">Editar</button><button class="table-action" data-delete-expense="${x.id}">Eliminar</button></div></td></tr>`).join(""):'<tr><td colspan="8" class="empty-state">No hay gastos adicionales registrados.</td></tr>';
     }
     function financeInPeriod(date,period){return !period||String(date||"").startsWith(period);}
     function renderFinanceSummary(){
@@ -2805,6 +2805,16 @@
         if(ab){document.getElementById("collectionForm").reset();document.getElementById("collectionReceivable").value=ab.dataset.addCollection;document.getElementById("collectionDate").value=financeToday();document.getElementById("collectionAmount").max=receivableBalance(financialReceivables.find(x=>x.id===ab.dataset.addCollection));financeModalOpen("collectionModal");return;}
         if(ed){openReceivableModal(financialReceivables.find(x=>x.id===ed.dataset.editReceivable));return;}
         if(del&&confirm("¿Eliminar esta cuenta y su historial de abonos?")){const {error}=await supabase.from("financial_receivables").delete().eq("id",del.dataset.deleteReceivable);if(error)showOperationError(error,"eliminar la cuenta");else await loadFinanceData();}
+    });
+    document.getElementById("expensesTableBody").addEventListener("change",async e=>{
+        const select=e.target.closest("[data-expense-status]");if(!select)return;
+        const id=select.dataset.expenseStatus,status=select.value;
+        if(!confirm("¿Confirmas cambiar el estado de este gasto a "+status+"?")){await loadFinanceData();return;}
+        const old=financialExpenses.find(x=>x.id===id);
+        const payment_date=status==="Pagado"?(old?.payment_date||financeToday()):null;
+        const {error}=await supabase.from("financial_expenses").update({status,payment_date}).eq("id",id);
+        if(error){showOperationError(error,"actualizar el estado del gasto");await loadFinanceData();return;}
+        await loadFinanceData();
     });
     document.getElementById("expensesTableBody").addEventListener("click",async e=>{
         const ed=e.target.closest("[data-edit-expense]"),del=e.target.closest("[data-delete-expense]"),pay=e.target.closest("[data-pay-expense]");
