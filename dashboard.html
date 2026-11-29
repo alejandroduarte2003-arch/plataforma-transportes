@@ -2037,7 +2037,7 @@
             const emptyResult = { data: [], error: null };
             const [vehicleResult, tripResult, boardingResult] = await Promise.all([
                 canLoadVehicles ? supabase.from("vehicles").select("*").order("created_at", { ascending: false }) : Promise.resolve(emptyResult),
-                canLoadTrips ? supabase.from("trips_operational").select("*").order("date", { ascending: false }) : Promise.resolve(emptyResult),
+                canLoadTrips ? (allowedModules.has("finanzas") ? supabase.from("finance_trips").select("*") : supabase.from("trips_operational").select("*")).order("date", { ascending: false }) : Promise.resolve(emptyResult),
                 canLoadBoardings ? supabase.from("boardings").select("*").order("date", { ascending: false }) : Promise.resolve(emptyResult)
             ]);
 
@@ -2717,6 +2717,7 @@
             renderFinance();
         }catch(error){showOperationError(error,"cargar la información financiera");}
     }
+    window.addEventListener("transport-finance-costs-updated",()=>loadFinanceData());
     function openReceivableModal(item=null){
         editingReceivableId=item?.id||null;
         const form=document.getElementById("receivableForm");form.reset();
