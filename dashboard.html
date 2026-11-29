@@ -697,7 +697,24 @@
                 font-size: 21px;
             }
         }
-    </style>
+    
+        /* Finanzas: navegación por niveles, manteniendo los módulos montados en el DOM. */
+        #view-finanzas .finance-main-tabs{gap:7px;border:0;border-bottom:1px solid var(--gris);padding-bottom:12px;margin-bottom:22px;flex-wrap:wrap}
+        #view-finanzas .finance-main-tabs .personal-tab{border:1px solid transparent;border-radius:7px;padding:11px 17px}
+        #view-finanzas .finance-main-tabs .personal-tab.active{background:#eef2f8;border-color:#dbe3ef;color:var(--azul)}
+        .finance-subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 20px;padding-bottom:12px;border-bottom:1px solid var(--gris)}
+        .finance-subtab{border:1px solid var(--gris);background:#fff;color:var(--texto);border-radius:6px;padding:10px 14px;font-size:12px;font-weight:600;cursor:pointer;transition:.18s}
+        .finance-subtab:hover{border-color:var(--azul);color:var(--azul)}
+        .finance-subtab.active{background:var(--azul);border-color:var(--azul);color:#fff}
+        .finance-subpanel[hidden],.finance-personal-panel[hidden]{display:none!important}
+        .finance-subpanel{min-width:0}
+        .finance-subpanel .module-description{margin-bottom:16px}
+        .finance-subpanel .module-description button{margin-top:17px}
+        .finance-personal-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;padding-bottom:13px;border-bottom:1px solid var(--gris)}
+        .finance-personal-nav button{border:1px solid var(--gris);background:#fff;color:var(--texto);border-radius:6px;padding:10px 13px;font-size:11px;font-weight:600;cursor:pointer}
+        .finance-personal-nav button.active{background:#eef2f8;border-color:#dbe3ef;color:var(--azul)}
+        @media(max-width:700px){#view-finanzas .finance-main-tabs .personal-tab{flex:1;padding:10px 8px}.finance-subtab{flex:1}.finance-personal-nav button{flex:1}}
+</style>
 </head>
 
 <body>
@@ -1221,28 +1238,44 @@
                     <div class="stat-card"><span>Por cobrar</span><h2 id="finReceivable">Q0.00</h2><p>Saldo pendiente de clientes</p></div>
                 </div>
                 <div class="panel">
-                    <div class="personal-tabs">
+                    <div class="personal-tabs finance-main-tabs">
                         <button class="personal-tab active" data-finance-tab="cobros" type="button">Cobros</button>
                         <button class="personal-tab" data-finance-tab="pagos" type="button">Pagos</button>
                         <button class="personal-tab" data-finance-tab="reportes" type="button">Reportes</button>
                         <button class="personal-tab" data-finance-tab="personal" type="button">Personal</button>
                     </div>
                     <div class="personal-panel active" id="finance-cobros">
-                        <div class="section-toolbar">
-                            <div><h3>Cuentas por cobrar</h3><p class="personal-hint">Registra clientes, servicios, fechas de vencimiento y abonos recibidos.</p></div>
-                            <button class="primary-button" id="addReceivableButton" type="button">+ Nueva cuenta</button>
+                        <div class="finance-subtabs" role="tablist" aria-label="Opciones de cobros">
+                            <button class="finance-subtab active" type="button" data-finance-subtab="cuentas">Cuentas por cobrar</button>
+                            <button class="finance-subtab" type="button" data-finance-subtab="historial">Historial de cobros</button>
                         </div>
-                        <div class="toolbar-filters"><input class="field-control" id="receivableSearch" type="search" placeholder="Buscar cliente o servicio"><select class="field-control" id="receivableStatusFilter"><option value="">Todos los estados</option><option>Pendiente</option><option>Parcial</option><option>Pagada</option><option>Cancelada</option></select></div>
-                        <div class="panel table-panel"><div class="table-wrapper"><table><thead><tr><th>Cliente</th><th>Servicio</th><th>Fecha</th><th>Vencimiento</th><th>Total</th><th>Abonado</th><th>Saldo</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="receivablesTableBody"><tr><td colspan="9" class="empty-state">Cargando...</td></tr></tbody></table></div></div><div class="section-toolbar" style="margin-top:22px"><div><h3>Historial de cobros</h3><p class="personal-hint">Cambia el estado de un abono sin crear movimientos duplicados.</p></div><select class="field-control" id="collectionStatusFilter"><option value="">Todos los estados</option><option>Pagado</option><option>Cancelado</option></select></div><div class="panel table-panel"><div class="table-wrapper"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Referencia</th><th>Monto</th><th>Estado</th></tr></thead><tbody id="financialCollectionsTableBody"><tr><td colspan="5" class="empty-state">Cargando...</td></tr></tbody></table></div></div>
+                        <div class="finance-subpanel active" data-finance-subpanel="cuentas">
+                            <div class="section-toolbar">
+                                <div><h3>Cuentas por cobrar</h3><p class="personal-hint">Consulta saldos, vencimientos y abonos pendientes.</p></div>
+                                <button class="primary-button" id="addReceivableButton" type="button">+ Nueva cuenta</button>
+                            </div>
+                            <div class="toolbar-filters"><input class="field-control" id="receivableSearch" type="search" placeholder="Buscar cliente o servicio"><select class="field-control" id="receivableStatusFilter"><option value="">Todos los estados</option><option>Pendiente</option><option>Parcial</option><option>Pagada</option><option>Cancelada</option></select></div>
+                            <div class="panel table-panel"><div class="table-wrapper"><table><thead><tr><th>Cliente</th><th>Servicio</th><th>Fecha</th><th>Vencimiento</th><th>Total</th><th>Abonado</th><th>Saldo</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="receivablesTableBody"><tr><td colspan="9" class="empty-state">Cargando...</td></tr></tbody></table></div></div>
+                        </div>
+                        <div class="finance-subpanel" data-finance-subpanel="historial" hidden>
+                            <div class="section-toolbar"><div><h3>Historial de cobros</h3><p class="personal-hint">Consulta los abonos registrados y su estado.</p></div><select class="field-control" id="collectionStatusFilter"><option value="">Todos los estados</option><option>Pagado</option><option>Cancelado</option></select></div>
+                            <div class="panel table-panel"><div class="table-wrapper"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Referencia</th><th>Monto</th><th>Estado</th></tr></thead><tbody id="financialCollectionsTableBody"><tr><td colspan="5" class="empty-state">Cargando...</td></tr></tbody></table></div></div>
+                        </div>
                     </div>
                     <div class="personal-panel" id="finance-pagos">
-                        <div class="section-toolbar">
-                            <div><h3>Pagos y obligaciones</h3><p class="personal-hint">Registra gastos y pagos a proveedores que no estén incluidos en Flota o Planilla.</p></div>
-                            <button class="primary-button" id="addExpenseButton" type="button">+ Registrar gasto</button>
+                        <div class="finance-subtabs" role="tablist" aria-label="Opciones de pagos">
+                            <button class="finance-subtab active" type="button" data-finance-subtab="registro">Gastos y obligaciones</button>
+                            <button class="finance-subtab" type="button" data-finance-subtab="historial-pagos">Historial de pagos</button>
                         </div>
-                        <div class="toolbar-filters"><input class="field-control" id="expenseSearch" type="search" placeholder="Buscar concepto o proveedor"><select class="field-control" id="expenseStatusFilter"><option value="">Todos los estados</option><option>Pendiente</option><option>Pagado</option><option>Cancelado</option></select></div>
-                        <div class="panel table-panel"><div class="table-wrapper"><table><thead><tr><th>Fecha</th><th>Categoría</th><th>Concepto</th><th>Proveedor</th><th>Monto</th><th>Estado</th><th>Fecha de pago</th><th>Acciones</th></tr></thead><tbody id="expensesTableBody"><tr><td colspan="8" class="empty-state">Cargando...</td></tr></tbody></table></div></div>
-                        <p class="personal-hint">Los gastos de combustible, mantenimiento y repuestos se toman automáticamente de Flota y gastos. No los registres otra vez aquí.</p>
+                        <div class="finance-subpanel active" data-finance-subpanel="registro">
+                            <div class="module-description"><h3>Gastos y obligaciones</h3><p>Registra gastos y pagos a proveedores que no estén incluidos en Flota o Planilla. El seguimiento de los movimientos queda en el historial.</p><button class="primary-button" id="addExpenseButton" type="button">+ Registrar gasto</button></div>
+                            <p class="personal-hint">Los gastos de combustible, mantenimiento y repuestos se toman automáticamente de Flota y gastos. No los registres otra vez aquí.</p>
+                        </div>
+                        <div class="finance-subpanel" data-finance-subpanel="historial-pagos" hidden>
+                            <div class="section-toolbar"><div><h3>Historial de pagos</h3><p class="personal-hint">Consulta y filtra los gastos registrados por estado.</p></div></div>
+                            <div class="toolbar-filters"><input class="field-control" id="expenseSearch" type="search" placeholder="Buscar concepto o proveedor"><select class="field-control" id="expenseStatusFilter"><option value="">Todos los estados</option><option>Pendiente</option><option>Pagado</option><option>Cancelado</option></select></div>
+                            <div class="panel table-panel"><div class="table-wrapper"><table><thead><tr><th>Fecha</th><th>Categoría</th><th>Concepto</th><th>Proveedor</th><th>Monto</th><th>Estado</th><th>Fecha de pago</th><th>Acciones</th></tr></thead><tbody id="expensesTableBody"><tr><td colspan="8" class="empty-state">Cargando...</td></tr></tbody></table></div></div>
+                        </div>
                     </div>
                     <div class="personal-panel" id="finance-reportes">
                         <div class="section-toolbar"><div><h3>Reporte financiero</h3><p class="personal-hint">El resultado considera ingresos cobrados y egresos pagados.</p></div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><input class="field-control" id="financePeriodFilter" type="month"><button class="primary-button" id="generateFinanceReportButton" type="button">Generar reporte</button></div></div>
@@ -2569,6 +2602,15 @@
         document.querySelectorAll("#view-finanzas .personal-panel").forEach(x=>x.classList.toggle("active",x.id==="finance-"+b.dataset.financeTab));
         if(b.dataset.financeTab==="reportes")renderFinanceReport();
     }));
+    document.querySelector("#view-finanzas").addEventListener("click",e=>{
+        const b=e.target.closest("[data-finance-subtab]");if(!b)return;
+        const panel=b.closest(".personal-panel");if(!panel)return;
+        panel.querySelectorAll("[data-finance-subtab]").forEach(x=>x.classList.toggle("active",x===b));
+        panel.querySelectorAll("[data-finance-subpanel]").forEach(x=>{
+            const active=x.dataset.financeSubpanel===b.dataset.financeSubtab;
+            x.hidden=!active;x.classList.toggle("active",active);
+        });
+    });
     const collectionTotal=id=>financialCollections.filter(x=>x.receivable_id===id&&x.status!=="Cancelado").reduce((s,x)=>s+Number(x.amount||0),0);
     function renderCollections(){
         const filter=document.getElementById("collectionStatusFilter").value;
