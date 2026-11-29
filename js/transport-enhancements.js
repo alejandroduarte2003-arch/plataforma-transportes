@@ -765,7 +765,7 @@ function enableTripEditing() {
     if(!editingTripId)return;
     e.preventDefault();e.stopImmediatePropagation();
     const id=editingTripId,fd=new FormData(form);
-    const p={date:String(fd.get("date")),vehicle_id:String(fd.get("vehicleId")),origin:String(fd.get("origin")).trim(),destination:String(fd.get("destination")).trim(),responsible:String(fd.get("responsible")).trim(),service_type:String(fd.get("serviceType")),income:Number(fd.get("income")||0),status:String(fd.get("status")),notes:String(fd.get("notes")||"").trim()};
+    const p={date:String(fd.get("date")),vehicle_id:String(fd.get("vehicleId")),origin:String(fd.get("origin")).trim(),destination:String(fd.get("destination")).trim(),responsible:String(fd.get("responsible")).trim(),service_type:String(fd.get("serviceType")),status:String(fd.get("status")),notes:String(fd.get("notes")||"").trim()};
     const {error}=await supabase.from("trips").update(p).eq("id",id);
     if(error)return fail("actualizar el viaje",error);
     editingTripId=null;$("tripModal").classList.remove("open");$("tripForm").reset();notify("Viaje actualizado.");location.reload();
