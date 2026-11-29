@@ -2419,6 +2419,7 @@
         document.getElementById("maintenanceTotalCost").textContent=fleetMoney(maint);
         document.getElementById("partsTotalCost").textContent=fleetMoney(parts);
         document.getElementById("fleetTotalCost").textContent=fleetMoney(fuel+maint+parts);
+        const costStats=document.querySelector("#view-flota > .stats-grid");if(costStats)costStats.hidden=!allowedModules.has("finanzas");
     }
     function renderFuel(){
         const q=document.getElementById("fuelSearch").value.trim().toLowerCase(),period=document.getElementById("fuelPeriodFilter").value;
@@ -2444,7 +2445,7 @@
             const next=Number(last.odometer)+Number(v.serviceIntervalKm),remaining=next-current;
             return {vehicle:v,missing:false,next,current,remaining};
         });
-        const visible=alerts.filter(a=>a.missing||a.remaining<=1000);
+        const visible=alerts.filter(a=>a.missing||a.remaining<=0);
         box.innerHTML=visible.length?'<h3 style="font-size:13px;margin-bottom:10px">Alertas de mantenimiento por kilometraje</h3>'+visible.map(a=>'<div style="padding:10px 0;border-bottom:1px solid #e5e7eb"><strong>'+escapeHtml(a.vehicle.code+' · '+a.vehicle.plate)+'</strong><p style="font-size:11px;color:#6b7280;margin-top:4px">'+(a.missing?'Registra el odómetro del último servicio para activar el control.':a.remaining<=0?'<strong style="color:#b91c1c">Servicio requerido</strong> · Se superó el kilometraje programado. Próximo servicio: '+a.next.toLocaleString('es-GT')+' km.':'<strong style="color:#92400e">Servicio próximo</strong> · Faltan '+a.remaining.toLocaleString('es-GT')+' km. Próximo servicio: '+a.next.toLocaleString('es-GT')+' km.')+'</p></div>').join(""):'<p class="empty-state">No hay servicios próximos. Configura el intervalo de servicio en la ficha de cada vehículo.</p>';
     }
     function renderFleet(){renderFleetSummary();renderFuel();renderMaintenance();renderParts();renderServiceOdometerAlerts();refreshFleetVehicleOptions();}
@@ -2457,7 +2458,7 @@
                 (allowedModules.has("finanzas") ? supabase.from("finance_vehicle_parts").select("*") : supabase.from("vehicle_parts_operational").select("*")).order("replacement_date",{ascending:false})
             ]);
             if(vr.error)throw vr.error;if(fr.error)throw fr.error;if(mr.error)throw mr.error;if(pr.error)throw pr.error;
-            vehicles=(vr.data||[]).map(item=>({id:item.id,code:item.code,plate:item.plate,type:item.type,capacity:item.capacity,brand:item.brand||"",model:item.model||"",status:item.status,notes:item.notes||""}));
+            vehicles=(vr.data||[]).map(item=>({id:item.id,code:item.code,plate:item.plate,type:item.type,capacity:item.capacity,brand:item.brand||"",model:item.model||"",status:item.status,notes:item.notes||"",isSchoolBus:item.is_school_bus===true,serviceIntervalKm:item.service_interval_km??null}));
             fuelEntries=(fr.data||[]).map(x=>({id:x.id,vehicleId:x.vehicle_id,entryDate:x.entry_date,liters:Number(x.liters),pricePerLiter:Number(x.price_per_liter),totalCost:Number(x.total_cost),odometer:x.odometer,supplier:x.supplier||"",notes:x.notes||""}));
             maintenanceRecords=(mr.data||[]).map(x=>({id:x.id,vehicleId:x.vehicle_id,serviceDate:x.service_date,maintenanceType:x.maintenance_type,description:x.description||"",provider:x.provider||"",cost:Number(x.cost),odometer:x.odometer,nextServiceDate:x.next_service_date||"",status:x.status,notes:x.notes||""}));
             vehicleParts=(pr.data||[]).map(x=>({id:x.id,vehicleId:x.vehicle_id,replacementDate:x.replacement_date,partName:x.part_name,action:x.action,quantity:Number(x.quantity),unitCost:Number(x.unit_cost),totalCost:Number(x.total_cost),supplier:x.supplier||"",odometer:x.odometer,notes:x.notes||""}));
