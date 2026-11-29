@@ -1386,6 +1386,7 @@
     let redirecting = false;
     let accessReady = false;
     let currentUserId = null;
+    let currentUserRole = null;
 
     function showOperationError(error, action) {
         console.error("Error en " + action + ":", error);
@@ -1442,6 +1443,7 @@
             }
 
             currentUserId = session.user.id;
+            currentUserRole = profile.role;
             userEmail.textContent = profile.full_name || session.user.email;
 
             // Inicio está disponible para todo usuario activo.
@@ -2979,8 +2981,13 @@
                 .trim()
                 .replace(/[·|,;]$/,"")
                 .trim();
+            // Los usuarios normales no deben ver importes ni descripciones de movimientos financieros.
+            const financialActivityPattern=/\b(?:monto|importe|valor|precio|tarifa|costo|coste|saldo|total|salario|sueldo|cuota|abono|pago|pagos|cobro|cobros|ingreso|ingresos|egreso|egresos|gasto|gastos|finanzas|financiero|factura|facturación|deuda|crédito|descuento|comisión|presupuesto|inversión)\b|(?:\bQ\s*\.?\s*\d|\bGTQ\s*\d|\$\s*\d|\b\d[\d,.]*\s*(?:quetzales?|GTQ)\b)/i;
+            const safeSummary=currentUserRole!=="superadmin"&&financialActivityPattern.test(cleanSummary)
+                ?"Se actualizó un registro"
+                :cleanSummary;
             return `<div class="home-list-item">
-                <div class="home-item-main"><div class="home-item-title">${escapeHtml(cleanSummary)}</div><div class="home-item-detail">${escapeHtml(detail)}</div></div>
+                <div class="home-item-main"><div class="home-item-title">${escapeHtml(safeSummary)}</div><div class="home-item-detail">${escapeHtml(detail)}</div></div>
                 <div class="home-item-meta"><span class="home-item-date">${escapeHtml(dateLabel)}</span><span class="home-item-status">${escapeHtml(moduleLabel)}</span></div>
             </div>`;
         }).join(""):'<div class="home-empty">Todavía no hay acciones registradas en tus módulos habilitados.</div>';
