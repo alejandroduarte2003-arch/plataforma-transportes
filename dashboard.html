@@ -2442,9 +2442,9 @@
         try{
             const [vr,fr,mr,pr]=await Promise.all([
                 supabase.from("vehicles").select("id,code,plate,type,capacity,brand,model,status,notes,is_school_bus,service_interval_km").order("code"),
-                supabase.from("fuel_entries_operational").select("*").order("entry_date",{ascending:false}),
-                supabase.from("maintenance_records_operational").select("*").order("service_date",{ascending:false}),
-                supabase.from("vehicle_parts_operational").select("*").order("replacement_date",{ascending:false})
+                (allowedModules.has("finanzas") ? supabase.from("finance_fuel_entries").select("*") : supabase.from("fuel_entries_operational").select("*")).order("entry_date",{ascending:false}),
+                (allowedModules.has("finanzas") ? supabase.from("finance_maintenance_records").select("*") : supabase.from("maintenance_records_operational").select("*")).order("service_date",{ascending:false}),
+                (allowedModules.has("finanzas") ? supabase.from("finance_vehicle_parts").select("*") : supabase.from("vehicle_parts_operational").select("*")).order("replacement_date",{ascending:false})
             ]);
             if(vr.error)throw vr.error;if(fr.error)throw fr.error;if(mr.error)throw mr.error;if(pr.error)throw pr.error;
             vehicles=(vr.data||[]).map(item=>({id:item.id,code:item.code,plate:item.plate,type:item.type,capacity:item.capacity,brand:item.brand||"",model:item.model||"",status:item.status,notes:item.notes||""}));
