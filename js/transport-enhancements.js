@@ -804,7 +804,7 @@ async function enableGallonsFuel() {
     }
     const x=fuel.find(x=>x.id===ed.dataset.extEditFuel);if(!x)return;
     editingFuelId=x.id;
-    $("fuelVehicle").value=x.vehicle_id;$("fuelDate").value=x.entry_date;$("fuelLiters").value=x.gallons;$("fuelPrice").value=x.price_per_gallon;$("fuelCost").value=x.total_cost;$("fuelOdometer").value=x.odometer??"";$("fuelSupplier").value=x.supplier||"";$("fuelNotes").value=x.notes||"";
+    $("fuelVehicle").value=x.vehicle_id;$("fuelDate").value=x.entry_date;$("fuelLiters").value=x.gallons;$("fuelPrice").value=x.price_per_gallon??0;$("fuelCost").value=x.total_cost??0;$("fuelOdometer").value=x.odometer??"";$("fuelSupplier").value=x.supplier||"";$("fuelNotes").value=x.notes||"";
     $("fuelModalTitle").textContent="Editar combustible";$("fuelModal").classList.add("open");
   },true);
   form.addEventListener("submit",async e=>{
