@@ -6,7 +6,7 @@ const today = () => new Date().toLocaleDateString("en-CA");
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 let userId = null, isAdmin = false, allowed = new Set();
 let contracts = [], passengers = [], assignments = [], trips = [], tripBoardings = [];
-let students = [], schoolFollowups = [], educationCenters = [], schoolCaps = {}, editingStudentId = null, selectedSchoolStudentId = null;
+let students = [], schoolFollowups = [], educationCenters = [], schoolBuses = [], schoolCaps = {}, editingStudentId = null, selectedSchoolStudentId = null;
 let employees = [], compensation = [], loans = [], payroll = [];
 let fuel = [], vehicles = [], editingFuelId = null, editingTripId = null, renderingFuel = false;
 
@@ -51,7 +51,7 @@ async function init() {
     else {
       const { data, error } = await supabase.from("user_module_permissions").select("module_code,can_access").eq("user_id", userId);
       if (error) throw error;
-      (data || []).forEach(x => { if (x.can_access) allowed.add(x.module_code); });
+      (data || []).forEach(x => { if (x.can_access && x.module_code !== "finanzas") allowed.add(x.module_code); });
     }
     addStyle();
     if (allowed.has("abordajes")) {
@@ -64,43 +64,36 @@ async function init() {
       makePage("escolares", "Transporte escolar", "Expedientes de alumnos, seguimientos y registro de pagos.");
       await initSchool();
     }
-    if (allowed.has("finanzas")) await initFinance();
+    if (isAdmin && allowed.has("finanzas")) await initFinance();
     if (allowed.has("operaciones") && isAdmin) enableTripEditing();
     if (allowed.has("flota")) enableGallonsFuel();
     securePersonalView();
   } catch (e) { console.error("Inicialización de módulos:", e); }
 }
 function securePersonalView() {
-  const finance = allowed.has("finanzas");
-  if (!finance) {
-    document.querySelectorAll('[data-personal-tab="loans"],[data-personal-tab="payroll"]').forEach(x => x.classList.add("ext-hidden"));
-    $("personal-loans")?.classList.add("ext-hidden");
-    $("personal-payroll")?.classList.add("ext-hidden");
-  } else {
-    // La información económica se consulta desde Finanzas, no desde Personal.
-    $("personal-loans")?.classList.add("ext-hidden");
-    $("personal-payroll")?.classList.add("ext-hidden");
-    document.querySelectorAll('[data-personal-tab="loans"],[data-personal-tab="payroll"]').forEach(x => x.classList.add("ext-hidden"));
-  }
+  const finance = isAdmin;
+  // Préstamos y planillas se administran exclusivamente desde Finanzas, incluso para el superadministrador.
+  $("personal-loans")?.classList.add("ext-hidden");
+  $("personal-payroll")?.classList.add("ext-hidden");
+  document.querySelectorAll('[data-personal-tab="loans"],[data-personal-tab="payroll"]').forEach(x => x.classList.add("ext-hidden"));
   const salaryHead = document.querySelector("#personal-employees th:nth-child(4)");
   if (salaryHead) salaryHead.classList.add("ext-hidden");
   document.querySelectorAll("#personal-employees td:nth-child(4)").forEach(x => x.classList.add("ext-hidden"));
   const salaryField = $("employeeBaseSalary")?.closest(".form-field");
   if (salaryField) salaryField.classList.add("ext-hidden");
-  if (!finance) {
-    const style = document.createElement("style");
-    style.textContent = "#view-flota .stats-grid{display:none!important}#view-flota #fuelTableBody td:nth-child(4),#view-flota #fuelTableBody td:nth-child(5),#view-flota #fleet-fuel table th:nth-child(4),#view-flota #fleet-fuel table th:nth-child(5),#view-flota #fleet-maintenance table th:nth-child(5),#view-flota #fleet-maintenance table td:nth-child(5),#view-flota #fleet-parts table th:nth-child(6),#view-flota #fleet-parts table td:nth-child(6),#view-flota #maintenanceTableBody td:nth-child(5),#view-flota #partsTableBody td:nth-child(6),#view-viajes #tripIncome{display:none!important}";
-    document.head.appendChild(style);
-    const tripIncome = $("tripIncome")?.closest(".stat-card");
-    if (tripIncome) tripIncome.classList.add("ext-hidden");
-    const tripTable = $("tripsTableBody")?.closest("table");
-    if (tripTable) tripTable.querySelectorAll("th:nth-child(7),td:nth-child(7)").forEach(x => x.classList.add("ext-hidden"));
-    document.querySelectorAll("#view-flota .stats-grid .stat-card").forEach(x => x.classList.add("ext-hidden"));
-    ["fuelPrice","fuelCost","maintenanceCost","partsUnitCost","partsTotalCost","partsCalculatedTotal","tripIncomeInput"].forEach(id=>{
-      const field=$(id);if(field){const box=field.closest(".form-field");if(box)box.classList.add("ext-hidden");field.value="0";}
-    });
-    if($("fuelPrice"))$("fuelPrice").required=false;
-  }
+  if ($("employeeBaseSalary")) { $("employeeBaseSalary").required=false; if ($("employeeBaseSalary").value==="") $("employeeBaseSalary").value="0"; }
+  const style = document.createElement("style");
+  style.textContent = "#homeIncomeCard{display:none!important}#view-flota .stats-grid{display:none!important}#view-flota #fuelTableBody td:nth-child(4),#view-flota #fuelTableBody td:nth-child(5),#view-flota #fleet-fuel table th:nth-child(4),#view-flota #fleet-fuel table th:nth-child(5),#view-flota #fleet-maintenance table th:nth-child(5),#view-flota #fleet-maintenance table td:nth-child(5),#view-flota #fleet-parts table th:nth-child(6),#view-flota #fleet-parts table td:nth-child(6),#view-flota #maintenanceTableBody td:nth-child(5),#view-flota #partsTableBody td:nth-child(6),#view-viajes #tripIncome{display:none!important}#view-personal .employee-profile-stats,#view-personal > .stats-grid .stat-card:not(:first-child),#view-personal [data-personal-tab=loans],#view-personal [data-personal-tab=payroll]{display:none!important}#view-personal #personal-loans,#view-personal #personal-payroll{display:none!important}";
+  if (!isAdmin) style.textContent += ",[data-delete-trip],[data-edit-vehicle],[data-delete-vehicle],[data-delete-boarding],[data-edit-fuel],[data-delete-fuel],[data-edit-maintenance],[data-delete-maintenance],[data-edit-part],[data-delete-part],[data-edit-employee],[data-toggle-employee],[data-edit-loan],[data-delete-loan],[data-pay-payroll],[data-edit-payroll],[data-delete-payroll],[data-edit-contract],[data-del-contract],[data-del-assignment],[data-del-passenger],[data-del-trip-boarding],[data-edit-student],[data-del-student],[data-edit-followup],[data-del-followup],[data-edit-school-center],[data-profile-payroll-paid],[data-profile-payroll-delete]{display:none!important}";
+  document.head.appendChild(style);
+  const tripIncome = $("tripIncome")?.closest(".stat-card");
+  if (tripIncome) tripIncome.classList.add("ext-hidden");
+  const tripTable = $("tripsTableBody")?.closest("table");
+  if (tripTable) tripTable.querySelectorAll("th:nth-child(7),td:nth-child(7)").forEach(x => x.classList.add("ext-hidden"));
+  document.querySelectorAll("#view-flota .stats-grid .stat-card").forEach(x => x.classList.add("ext-hidden"));
+  ["fuelPrice","fuelCost","maintenanceCost","partsUnitCost","partsTotalCost","partsCalculatedTotal","tripIncomeInput"].forEach(id=>{
+    const field=$(id);if(field){const box=field.closest(".form-field");if(box)box.classList.add("ext-hidden");field.required=false;if(field.value==="")field.value="0";}
+  });
 }
 
 // ---------------- ABORDAJES ----------------
@@ -291,44 +284,17 @@ async function initSchool() {
         '<label>Nombre del encargado<input name="guardian_name" required maxlength="160"></label><label>Teléfono del encargado<input name="guardian_phone" maxlength="40"></label>' +
         '<label>Parentesco<input name="guardian_relationship" maxlength="80"></label><label>Centro educativo<select name="education_center_id" id="extStudentCenter" required></select></label><label>Estado<select name="status"><option>Activo</option><option>Inactivo</option></select></label>' +
         '<label class="full">Dirección mañana<input name="address_am" maxlength="250"></label><label class="full">Dirección tarde<input name="address_pm" maxlength="250"></label>' +
+        '<label>Bus mañana<select name="bus_am_id" id="extStudentBusAM"><option value="">Sin asignar</option></select></label><label>Bus tarde<select name="bus_pm_id" id="extStudentBusPM"><option value="">Sin asignar</option></select></label>' +
         '<button class="full" type="submit">Guardar alumno</button></form></div></details>' +
       '<details class="ext-school-accordion"><summary>Nuevo seguimiento<small>Registrar una nota para un alumno</small></summary><div class="ext-school-accordion-body"><form id="extFollowupForm" class="ext-form">' +
         '<label class="full">Alumno<select name="student_id" id="extFollowupStudent" required></select></label>' +
         '<label class="full">Asunto<input name="subject" required maxlength="160"></label><label class="full">Detalle<textarea name="detail" required></textarea></label>' +
         '<button class="full" type="submit">Guardar seguimiento</button></form></div></details>' +
-      '<details class="ext-school-accordion"><summary>Registrar pago<small>Registrar un pago escolar</small></summary><div class="ext-school-accordion-body"><div id="extSchoolPaymentBox"></div></div></details>' +
-    '</div>' +
-    '<div class="ext-card"><h3>Centros educativos registrados</h3><div id="extSchoolCentersTable" class="ext-table"></div><p class="ext-note">La dirección se administra una sola vez aquí y queda asociada a los alumnos.</p></div>' +
-    '<div class="ext-card"><h3>Alumnos registrados</h3><div id="extStudentsTable" class="ext-table"></div><div id="extStudentFollowupsPanel" class="ext-student-followups"><p class="ext-note">Selecciona “Seguimientos” en un alumno para consultar su historial individual.</p></div></div>' +
-    '<div class="ext-card" id="extSchoolPaymentsHistory"></div>';
+      '</div>' +
+    '<div class="ext-card"><h3>Centros educativos registrados</h3><input class="field-control" id="extSchoolCenterSearch" type="search" placeholder="Buscar colegio..."><div id="extSchoolCentersTable" class="ext-table"></div><p class="ext-note">La dirección se administra una sola vez aquí y queda asociada a los alumnos.</p></div>' +
+    '<div class="ext-card"><h3>Alumnos registrados</h3><input class="field-control" id="extStudentsSearch" type="search" placeholder="Buscar alumno, encargado o colegio..."><div id="extStudentsTable" class="ext-table"></div><div id="extStudentFollowupsPanel" class="ext-student-followups"><p class="ext-note">Selecciona “Seguimientos” en un alumno para consultar su historial individual.</p></div></div>';
 
-  const { data: caps, error: ce } = await supabase.from("school_user_permissions").select("can_edit_students,can_edit_followups,can_register_payments").eq("user_id",userId).maybeSingle();
-  if (ce) throw ce;
-  schoolCaps = caps || {};
-  if (isAdmin) schoolCaps = {can_edit_students:true,can_edit_followups:true,can_register_payments:true};
-  if (!schoolCaps.can_edit_students) {
-    $("extStudentForm").closest("details").classList.add("ext-hidden");
-    $("extSchoolCenterForm").closest("details").classList.add("ext-hidden");
-  }
-  if (!schoolCaps.can_edit_followups) $("extFollowupForm").closest("details").classList.add("ext-hidden");
-
-  if (schoolCaps.can_register_payments || allowed.has("finanzas")) {
-    $("extSchoolPaymentBox").innerHTML = '<form id="extSchoolPaymentForm" class="ext-form"><label class="full">Alumno<select name="student_id" id="extPaymentStudent" required></select></label><label class="full">Monto (Q)<input name="amount" type="number" min=".01" step=".01" required></label><label class="full">Referencia<input name="reference" maxlength="160"></label><button class="full" type="submit">Registrar pago</button></form>';
-    $("extSchoolPaymentForm").addEventListener("submit",async e=>{
-      e.preventDefault();
-      const d=Object.fromEntries(new FormData(e.currentTarget).entries());
-      const p={student_id:d.student_id,amount:Number(d.amount),reference:d.reference||"",paid_at:new Date().toISOString(),payment_status:"Realizado",enrollment_status:"Vigente",created_by:userId,request_key:crypto.randomUUID()};
-      const {error}=await supabase.from("school_student_payments").insert(p);
-      if(error)return fail("registrar el pago del alumno",error);
-      e.currentTarget.reset();
-      if ($("extFinanceSchoolPayments")) await loadFinanceDataExt();
-      if ($("extSchoolPaymentsHistory")) await loadSchoolPayments();
-      notify("Pago registrado y actualizado en Finanzas.");
-    });
-  } else {
-    $("extSchoolPaymentBox").innerHTML = '<p class="ext-note">No tienes permiso para registrar pagos.</p>';
-    $("extSchoolPaymentBox").closest("details").classList.add("ext-hidden");
-  }
+  schoolCaps = {can_edit_students:isAdmin,can_edit_followups:isAdmin,can_register_payments:false};
 
   $("extSchoolCenterForm").addEventListener("submit",async e=>{
     e.preventDefault();
@@ -368,7 +334,7 @@ async function initSchool() {
     if(button.disabled)return;
     button.disabled=true;button.textContent="Guardando...";
     try{
-      const p=Object.fromEntries(new FormData(form).entries());p.created_by=userId;
+      const p=Object.fromEntries(new FormData(form).entries());p.created_by=userId;p.bus_am_id=p.bus_am_id||null;p.bus_pm_id=p.bus_pm_id||null;
       const center=educationCenters.find(x=>x.id===p.education_center_id);
       if(!center)throw new Error("Selecciona un centro educativo válido.");
       p.school_name=center.name;
@@ -417,7 +383,7 @@ async function initSchool() {
       editingStudentId=x.id;
       const form=$("extStudentForm");
       const centerId=x.education_center_id||educationCenters.find(c=>c.name.trim().toLowerCase()===(x.school_name||"").trim().toLowerCase())?.id||"";
-      Object.entries({full_name:x.full_name,guardian_name:x.guardian_name,guardian_phone:x.guardian_phone,guardian_relationship:x.guardian_relationship,education_center_id:centerId,status:x.status,address_am:x.address_am,address_pm:x.address_pm}).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v||"";});
+      Object.entries({full_name:x.full_name,guardian_name:x.guardian_name,guardian_phone:x.guardian_phone,guardian_relationship:x.guardian_relationship,education_center_id:centerId,status:x.status,address_am:x.address_am,address_pm:x.address_pm,bus_am_id:x.bus_am_id,bus_pm_id:x.bus_pm_id}).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v||"";});
       form.querySelector("button[type=submit]").textContent="Actualizar alumno";
       form.closest("details").open=true;
       form.scrollIntoView({behavior:"smooth",block:"center"});
@@ -451,31 +417,43 @@ async function initSchool() {
   });
 
   await loadSchoolData();
-  if (allowed.has("finanzas")) await loadSchoolPayments();
+  $("extSchoolCenterSearch").addEventListener("input",renderSchoolTables);
+  $("extStudentsSearch").addEventListener("input",renderSchoolTables);
 }
 
 async function loadSchoolData() {
-  const [sr,fr,cr]=await Promise.all([
+  const [sr,fr,cr,br]=await Promise.all([
     supabase.from("school_students").select("*").order("student_code",{ascending:false}),
     supabase.from("school_student_followups").select("*").order("followup_date",{ascending:false}),
-    supabase.from("school_education_centers").select("*").order("name")
+    supabase.from("school_education_centers").select("*").order("name"),
+    supabase.from("vehicles").select("id,code,plate,type").eq("is_school_bus",true).order("code")
   ]);
-  if(sr.error)throw sr.error;if(fr.error)throw fr.error;if(cr.error)throw cr.error;
-  students=sr.data||[];
-  schoolFollowups=fr.data||[];
-  educationCenters=cr.data||[];
+  if(sr.error)throw sr.error;if(fr.error)throw fr.error;if(cr.error)throw cr.error;if(br.error)throw br.error;
+  students=sr.data||[];schoolFollowups=fr.data||[];educationCenters=cr.data||[];schoolBuses=br.data||[];
   const centerOptions='<option value="">Seleccionar centro educativo</option>'+educationCenters.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join("");
   $("extStudentCenter").innerHTML=centerOptions;
-  const options='<option value="">Seleccionar alumno</option>'+students.map(s=>'<option value="'+s.id+'">'+esc(s.student_code)+' · '+esc(s.full_name)+'</option>').join("");
-  $("extFollowupStudent").innerHTML=options;
-  if($("extPaymentStudent"))$("extPaymentStudent").innerHTML=options;
-  $("extSchoolCentersTable").innerHTML='<table><thead><tr><th>Centro educativo</th><th>Dirección</th><th>Alumnos</th><th></th></tr></thead><tbody>'+educationCenters.map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+esc(c.address||"—")+'</td><td>'+students.filter(s=>s.education_center_id===c.id).length+'</td><td>'+(schoolCaps.can_edit_students||isAdmin?'<button class="ext-action light" data-edit-school-center="'+c.id+'">Editar</button>':"")+'</td></tr>').join("")+'</tbody></table>';
-  $("extStudentsTable").innerHTML='<table><thead><tr><th>ID</th><th>Alumno</th><th>Centro educativo</th><th>Encargado</th><th>Estado</th><th></th></tr></thead><tbody>'+students.map(s=>'<tr><td>'+esc(s.student_code)+'</td><td>'+esc(s.full_name)+'</td><td>'+esc(educationCenters.find(c=>c.id===s.education_center_id)?.name||s.school_name||"—")+'</td><td>'+esc(s.guardian_name)+'<br>'+esc(s.guardian_phone)+'<br>'+esc(s.guardian_relationship)+'</td><td>'+esc(s.status)+'</td><td><div class="ext-actions"><button class="ext-action light" data-student-followups="'+s.id+'">Seguimientos</button>'+(schoolCaps.can_edit_students||isAdmin?'<button class="ext-action light" data-edit-student="'+s.id+'">Editar</button><button class="ext-action light" data-del-student="'+s.id+'">Eliminar</button>':"")+'</div></td></tr>').join("")+'</tbody></table>';
+  const busOptions='<option value="">Sin asignar</option>'+schoolBuses.map(b=>'<option value="'+b.id+'">'+esc(b.code+" · "+b.plate+" · "+b.type)+'</option>').join("");
+  $("extStudentBusAM").innerHTML=busOptions;$("extStudentBusPM").innerHTML=busOptions;
+  const options='<option value="">Seleccionar alumno</option>'+students.map(s=>'<option value="'+s.id+'">'+esc(s.student_code)+' · '+esc(s.full_name)+'</option>').join("");$("extFollowupStudent").innerHTML=options;
+  renderSchoolTables();
   if(selectedSchoolStudentId&&!students.some(s=>s.id===selectedSchoolStudentId))selectedSchoolStudentId=null;
   renderSchoolStudentFollowups();
 }
 
-function renderSchoolStudentFollowups() {
+function renderSchoolTables(){
+  const cq=$("extSchoolCenterSearch")?.value.trim().toLowerCase()||"";
+  const sq=$("extStudentsSearch")?.value.trim().toLowerCase()||"";
+  const centers=educationCenters.filter(c=>(c.name+" "+(c.address||"")).toLowerCase().includes(cq));
+  const rows=students.filter(s=>{
+    const busA=schoolBuses.find(b=>b.id===s.bus_am_id),busP=schoolBuses.find(b=>b.id===s.bus_pm_id);
+    const hay=[s.student_code,s.full_name,s.guardian_name,s.guardian_phone,s.guardian_relationship,s.school_name,s.address_am,s.address_pm,busA?.code,busP?.code].join(" ").toLowerCase();
+    return hay.includes(sq);
+  });
+  $("extSchoolCentersTable").innerHTML='<table><thead><tr><th>Centro educativo</th><th>Dirección</th><th>Alumnos</th><th></th></tr></thead><tbody>'+(centers.length?centers.map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+esc(c.address||"—")+'</td><td>'+students.filter(s=>s.education_center_id===c.id).length+'</td><td>'+(isAdmin?'<button class="ext-action light" data-edit-school-center="'+c.id+'">Editar</button>':"")+'</td></tr>').join(""):'<tr><td colspan="4">No se encontraron colegios.</td></tr>')+'</tbody></table>';
+  $("extStudentsTable").innerHTML='<table><thead><tr><th>ID</th><th>Alumno</th><th>Centro educativo</th><th>Encargado</th><th>Bus mañana</th><th>Bus tarde</th><th>Estado</th><th></th></tr></thead><tbody>'+(rows.length?rows.map(s=>'<tr><td>'+esc(s.student_code)+'</td><td>'+esc(s.full_name)+'</td><td>'+esc(educationCenters.find(c=>c.id===s.education_center_id)?.name||s.school_name||"—")+'</td><td>'+esc(s.guardian_name)+'<br>'+esc(s.guardian_phone)+'<br>'+esc(s.guardian_relationship)+'</td><td>'+esc(schoolBuses.find(b=>b.id===s.bus_am_id)?.code||"—")+'</td><td>'+esc(schoolBuses.find(b=>b.id===s.bus_pm_id)?.code||"—")+'</td><td>'+esc(s.status)+'</td><td><div class="ext-actions"><button class="ext-action light" data-student-followups="'+s.id+'">Seguimientos</button>'+(isAdmin?'<button class="ext-action light" data-edit-student="'+s.id+'">Editar</button><button class="ext-action light" data-del-student="'+s.id+'">Eliminar</button>':"")+'</div></td></tr>').join(""):'<tr><td colspan="8">No se encontraron alumnos.</td></tr>')+'</tbody></table>';
+}
+
+function renderSchoolStudentFollowups(){
   const panel=$("extStudentFollowupsPanel");
   const student=students.find(s=>s.id===selectedSchoolStudentId);
   if(!student){
@@ -483,14 +461,8 @@ function renderSchoolStudentFollowups() {
     return;
   }
   const items=schoolFollowups.filter(f=>f.student_id===student.id);
-  panel.innerHTML='<h3>Seguimientos · '+esc(student.full_name)+'</h3>'+(items.length?items.map(f=>'<div class="ext-followup-item"><strong>'+esc(new Date(f.followup_date).toLocaleString("es-GT"))+' · '+esc(f.subject)+'</strong><p>'+esc(f.detail)+'</p>'+(schoolCaps.can_edit_followups||isAdmin?'<div class="ext-actions"><button class="ext-action light" data-edit-followup="'+f.id+'">Editar</button><button class="ext-action light" data-del-followup="'+f.id+'">Eliminar</button></div>':'')+'</div>').join(""):'<p class="ext-note">Este alumno todavía no tiene seguimientos registrados.</p>');
+  panel.innerHTML='<h3>Seguimientos · '+esc(student.full_name)+'</h3>'+(items.length?items.map(f=>'<div class="ext-followup-item"><strong>'+esc(new Date(f.followup_date).toLocaleString("es-GT"))+' · '+esc(f.subject)+'</strong><p>'+esc(f.detail)+'</p>'+(isAdmin?'<div class="ext-actions"><button class="ext-action light" data-edit-followup="'+f.id+'">Editar</button><button class="ext-action light" data-del-followup="'+f.id+'">Eliminar</button></div>':'')+'</div>').join(""):'<p class="ext-note">Este alumno todavía no tiene seguimientos registrados.</p>');
 }
-async function loadSchoolPayments() {
-  const {data,error}=await supabase.from("school_student_payments").select("*").order("paid_at",{ascending:false});
-  if(error)throw error;
-  $("extSchoolPaymentsHistory").innerHTML='<h3>Pagos escolares · Finanzas</h3><div class="ext-table"><table><thead><tr><th>Fecha</th><th>Alumno</th><th>Monto</th><th>Estado</th><th>Referencia</th></tr></thead><tbody>'+(data||[]).map(p=>'<tr><td>'+esc(new Date(p.paid_at).toLocaleDateString("es-GT"))+'</td><td>'+esc(students.find(s=>s.id===p.student_id)?.full_name||"—")+'</td><td>'+money(p.amount)+'</td><td>'+esc(p.payment_status)+'</td><td>'+esc(p.reference)+'</td></tr>').join("")+'</tbody></table></div>';
-}
-
 // ---------------- FINANZAS: COMPENSACIÓN, PRÉSTAMOS Y PLANILLA ----------------
 async function initFinance() {
   const workspace=$("extFinanceWorkspace");
@@ -524,10 +496,13 @@ async function initFinance() {
     '<button class="full" type="submit">Guardar planilla quincenal</button></form><div id="extPayrollTable" class="ext-table"></div>';
   const schoolPaymentsCard=document.createElement("div");
   schoolPaymentsCard.className="ext-card ext-finance-card-wide";
-  schoolPaymentsCard.innerHTML='<h3>Ingresos de transporte escolar</h3><p class="ext-note">Consulta aquí los pagos registrados desde el módulo de Transporte escolares.</p><div id="extFinanceSchoolPayments" class="ext-table"></div>';
+  schoolPaymentsCard.innerHTML='<h3>Ingresos de transporte escolar</h3><p class="ext-note">Registra y administra los pagos escolares desde Finanzas.</p><form id="extSchoolPaymentForm" class="ext-form"><label class="full">Alumno<select id="extFinanceSchoolPaymentStudent" name="student_id" required></select></label><label>Monto (Q)<input name="amount" type="number" min=".01" step=".01" required></label><label>Referencia<input name="reference" maxlength="160"></label><button class="full" type="submit">Registrar pago escolar</button></form><div id="extFinanceSchoolPayments" class="ext-table"></div>';
+  const fleetCostsCard=document.createElement("div");
+  fleetCostsCard.className="ext-card ext-finance-card-wide";
+  fleetCostsCard.innerHTML='<h3>Costos operativos</h3><p class="ext-note">Actualiza aquí los costos de combustible, mantenimiento y repuestos. Los módulos operativos solo mostrarán datos de operación.</p><div id="extFinanceFleetCosts" class="ext-table"></div>';
   const grid=document.createElement("div");
   grid.className="ext-finance-grid";
-  grid.append(compensationCard,loansCard,payrollCard,schoolPaymentsCard);
+  grid.append(compensationCard,loansCard,payrollCard,schoolPaymentsCard,fleetCostsCard);
   workspace.replaceChildren(grid);
   await loadFinanceDataExt();
   window.addEventListener("transport-payroll-status-changed",async()=>{
@@ -587,6 +562,48 @@ async function initFinance() {
       notify("Planilla guardada. Neto a pagar: "+money(saved.net_pay)+".");
       window.dispatchEvent(new CustomEvent("transport-payroll-saved",{detail:{employeeId:p.employee_id}}));
     }finally{button.disabled=false;button.textContent="Guardar planilla quincenal";}
+  });
+  $("extFinanceFleetCosts").addEventListener("click",async e=>{
+    const b=e.target.closest("[data-save-finance-cost]");if(!b)return;
+    const kind=b.dataset.saveFinanceCost,id=b.dataset.id;
+    const input=$("extFinanceFleetCosts").querySelector('[data-finance-cost="'+kind+'"][data-id="'+id+'"]');
+    const amount=Number(input?.value);if(!Number.isFinite(amount)||amount<0)return notify("Ingresa un costo válido.");
+    b.disabled=true;
+    try{
+      let result;
+      if(kind==="fuel"){
+        const gallons=Number(input.dataset.gallons||0),liters=Number(input.dataset.liters||0);
+        result=await supabase.from("fuel_entries").update({total_cost:amount,price_per_gallon:gallons>0?Number((amount/gallons).toFixed(4)):0,price_per_liter:liters>0?Number((amount/liters).toFixed(4)):0}).eq("id",id);
+      }else if(kind==="maintenance")result=await supabase.from("maintenance_records").update({cost:amount}).eq("id",id);
+      else if(kind==="parts"){
+        const quantity=Math.max(1,Number(input.dataset.quantity||1));
+        result=await supabase.from("vehicle_parts").update({total_cost:amount,unit_cost:Number((amount/quantity).toFixed(2))}).eq("id",id);
+      }
+      if(result?.error)throw result.error;
+      await loadFinanceDataExt();window.dispatchEvent(new CustomEvent("transport-finance-costs-updated"));notify("Costo actualizado en Finanzas.");
+    }catch(error){fail("actualizar el costo",error);}finally{b.disabled=false;}
+  });
+  $("extSchoolPaymentForm").addEventListener("submit",async e=>{
+    e.preventDefault();const form=e.currentTarget,button=form.querySelector('[type="submit"]');if(button.disabled)return;button.disabled=true;
+    try{
+      const d=Object.fromEntries(new FormData(form).entries());
+      const amount=Number(d.amount);if(!d.student_id||!Number.isFinite(amount)||amount<=0)throw new Error("Selecciona un alumno e ingresa un monto válido.");
+      const {error}=await supabase.from("school_student_payments").insert({student_id:d.student_id,amount,reference:String(d.reference||"").trim(),paid_at:new Date().toISOString(),payment_status:"Realizado",enrollment_status:"Vigente",created_by:userId,request_key:crypto.randomUUID()});
+      if(error)throw error;form.reset();await loadFinanceDataExt();notify("Pago escolar registrado en Finanzas.");
+    }catch(error){fail("registrar el pago escolar",error);}finally{button.disabled=false;}
+  });
+  $("extFinanceSchoolPayments").addEventListener("change",async e=>{
+    const select=e.target.closest("[data-school-payment-status]");if(!select)return;
+    const {error}=await supabase.from("school_student_payments").update({payment_status:select.value}).eq("id",select.dataset.schoolPaymentStatus);
+    if(error)return fail("actualizar el estado del pago escolar",error);
+    await loadFinanceDataExt();window.dispatchEvent(new CustomEvent("transport-finance-costs-updated"));
+  });
+  $("extFinanceSchoolPayments").addEventListener("click",async e=>{
+    const b=e.target.closest("[data-delete-school-payment]");if(!b)return;
+    if(!confirm("¿Eliminar este pago escolar? Dejará de aparecer en los reportes financieros."))return;
+    const {error}=await supabase.from("school_student_payments").delete().eq("id",b.dataset.deleteSchoolPayment);
+    if(error)return fail("eliminar el pago escolar",error);
+    await loadFinanceDataExt();notify("Pago escolar eliminado.");
   });
   $("extLoansTable").addEventListener("click",async e=>{
     const b=e.target.closest("[data-cancel-loan]");if(!b||b.disabled)return;
@@ -669,18 +686,30 @@ function calcLoanInstallment() {
   $("extLoanInstallment").value=terms>0?money(amount/terms):"";
 }
 async function loadFinanceDataExt() {
-  const [er,cr,lr,pr,spr,ssr]=await Promise.all([
+  const [er,cr,lr,pr,spr,ssr,fr,mr,vr,veh]=await Promise.all([
     supabase.from("employees").select("id,full_name,position,status").order("full_name"),
     supabase.from("employee_compensation").select("*"),
     supabase.from("employee_loans").select("*").order("created_at",{ascending:false}),
     supabase.from("payroll_records").select("*").is("deleted_at",null).order("period",{ascending:false}),
     supabase.from("school_student_payments").select("*").order("paid_at",{ascending:false}),
-    supabase.from("school_students").select("id,student_code,full_name").order("full_name")
+    supabase.from("school_students").select("id,student_code,full_name").order("full_name"),
+    supabase.from("finance_fuel_entries").select("id,vehicle_id,entry_date,gallons,liters,total_cost").order("entry_date",{ascending:false}),
+    supabase.from("finance_maintenance_records").select("id,vehicle_id,service_date,maintenance_type,cost").order("service_date",{ascending:false}),
+    supabase.from("finance_vehicle_parts").select("id,vehicle_id,replacement_date,part_name,quantity,total_cost").order("replacement_date",{ascending:false}),
+    supabase.from("vehicles").select("id,code,plate")
   ]);
-  for(const r of [er,cr,lr,pr,spr,ssr])if(r.error)throw r.error;
+  for(const r of [er,cr,lr,pr,spr,ssr,fr,mr,vr,veh])if(r.error)throw r.error;
   employees=er.data||[];compensation=cr.data||[];loans=lr.data||[];payroll=pr.data||[];
-  const schoolPayments=spr.data||[],schoolPeople=ssr.data||[];
-  $("extFinanceSchoolPayments").innerHTML='<table><thead><tr><th>Fecha</th><th>ID alumno</th><th>Estudiante</th><th>Referencia</th><th>Ingreso</th><th>Estado</th></tr></thead><tbody>'+schoolPayments.map(p=>'<tr><td>'+esc(new Date(p.paid_at).toLocaleDateString("es-GT"))+'</td><td>'+esc(schoolPeople.find(x=>x.id===p.student_id)?.student_code||"—")+'</td><td>'+esc(schoolPeople.find(x=>x.id===p.student_id)?.full_name||"—")+'</td><td>'+esc(p.reference||"—")+'</td><td>'+money(p.amount)+'</td><td>'+esc(p.payment_status)+'</td></tr>').join("")+'</tbody></table>';
+  const schoolPayments=spr.data||[],schoolPeople=ssr.data||[],fuelCosts=fr.data||[],maintenanceCosts=mr.data||[],partCosts=vr.data||[];
+  vehicles=veh.data||[];
+  $("extFinanceSchoolPaymentStudent").innerHTML='<option value="">Seleccionar alumno</option>'+schoolPeople.map(x=>'<option value="'+x.id+'">'+esc(x.student_code||"")+" · "+esc(x.full_name)+'</option>').join("");
+  $("extFinanceSchoolPayments").innerHTML='<table><thead><tr><th>Fecha</th><th>ID alumno</th><th>Estudiante</th><th>Referencia</th><th>Ingreso</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>'+schoolPayments.map(p=>'<tr><td>'+esc(new Date(p.paid_at).toLocaleDateString("es-GT"))+'</td><td>'+esc(schoolPeople.find(x=>x.id===p.student_id)?.student_code||"—")+'</td><td>'+esc(schoolPeople.find(x=>x.id===p.student_id)?.full_name||"—")+'</td><td>'+esc(p.reference||"—")+'</td><td>'+money(p.amount)+'</td><td><select class="field-control" data-school-payment-status="'+p.id+'"><option value="Realizado"'+(p.payment_status==="Realizado"?" selected":"")+' >Pagado</option><option value="Anulado"'+(p.payment_status==="Anulado"?" selected":"")+' >Cancelado</option></select></td><td><button class="ext-action light" data-delete-school-payment="'+p.id+'">Eliminar pago</button></td></tr>').join("")+'</tbody></table>';
+  const costRows=[
+    ...fuelCosts.map(x=>({kind:"fuel",id:x.id,date:x.entry_date,vehicle:x.vehicle_id,concept:"Combustible",amount:x.total_cost,gallons:x.gallons,liters:x.liters})),
+    ...maintenanceCosts.map(x=>({kind:"maintenance",id:x.id,date:x.service_date,vehicle:x.vehicle_id,concept:x.maintenance_type,amount:x.cost})),
+    ...partCosts.map(x=>({kind:"parts",id:x.id,date:x.replacement_date,vehicle:x.vehicle_id,concept:x.part_name,amount:x.total_cost,quantity:x.quantity}))
+  ];
+  $("extFinanceFleetCosts").innerHTML='<table><thead><tr><th>Fecha</th><th>Vehículo</th><th>Concepto</th><th>Costo total (Q)</th><th></th></tr></thead><tbody>'+costRows.map(x=>'<tr><td>'+esc(x.date||"—")+'</td><td>'+esc(vehicles.find(v=>v.id===x.vehicle)?.code||"—")+'</td><td>'+esc(x.concept)+'</td><td><input class="field-control" type="number" min="0" step=".01" data-finance-cost="'+x.kind+'" data-id="'+x.id+'" data-gallons="'+(x.gallons||0)+'" data-liters="'+(x.liters||0)+'" data-quantity="'+(x.quantity||1)+'" value="'+Number(x.amount||0).toFixed(2)+'"></td><td><button class="ext-action" data-save-finance-cost="'+x.kind+'" data-id="'+x.id+'">Guardar</button></td></tr>').join("")+'</tbody></table>';
   const opts='<option value="">Seleccionar trabajador</option>'+employees.map(x=>'<option value="'+x.id+'">'+esc(x.full_name)+'</option>').join("");
   $("extCompEmployee").innerHTML=opts;$("extLoanEmployee").innerHTML=opts;$("extPayrollEmployee").innerHTML=opts;
   $("extCompTable").innerHTML='<table><thead><tr><th>Trabajador</th><th>Sueldo mensual</th><th>Bono KPI mensual</th></tr></thead><tbody>'+compensation.map(x=>'<tr><td>'+esc(employees.find(e=>e.id===x.employee_id)?.full_name||"—")+'</td><td>'+money(x.monthly_base_salary)+'</td><td>'+money(x.monthly_kpi_bonus_max)+'</td></tr>').join("")+'</tbody></table>';
@@ -736,7 +765,7 @@ function enableTripEditing() {
     if(!editingTripId)return;
     e.preventDefault();e.stopImmediatePropagation();
     const id=editingTripId,fd=new FormData(form);
-    const p={date:String(fd.get("date")),vehicle_id:String(fd.get("vehicleId")),origin:String(fd.get("origin")).trim(),destination:String(fd.get("destination")).trim(),responsible:String(fd.get("responsible")).trim(),service_type:String(fd.get("serviceType")),income:Number(fd.get("income")||0),status:String(fd.get("status")),notes:String(fd.get("notes")||"").trim()};
+    const p={date:String(fd.get("date")),vehicle_id:String(fd.get("vehicleId")),origin:String(fd.get("origin")).trim(),destination:String(fd.get("destination")).trim(),responsible:String(fd.get("responsible")).trim(),service_type:String(fd.get("serviceType")),status:String(fd.get("status")),notes:String(fd.get("notes")||"").trim()};
     const {error}=await supabase.from("trips").update(p).eq("id",id);
     if(error)return fail("actualizar el viaje",error);
     editingTripId=null;$("tripModal").classList.remove("open");$("tripForm").reset();notify("Viaje actualizado.");location.reload();
@@ -752,12 +781,12 @@ async function enableGallonsFuel() {
   const head=tbody.closest("table")?.querySelector("thead");
   if(head)head.innerHTML="<tr><th>Fecha</th><th>Vehículo</th><th>Galones</th><th>Precio / galón</th><th>Total</th><th>Odómetro</th><th>Km recorridos</th><th>Proveedor</th><th>Acciones</th></tr>";
   const load=async()=>{
-    const fuelColumns=allowed.has("finanzas")?"*":"id,vehicle_id,entry_date,gallons,odometer,kilometers_driven,supplier,notes,created_by,created_at,updated_at,previous_odometer";
-    const [fr,vr]=await Promise.all([supabase.from("fuel_entries").select(fuelColumns).order("entry_date",{ascending:false}),supabase.from("vehicles").select("id,code,plate")]);
+    const fuelSource="fuel_entries_operational";
+    const [fr,vr]=await Promise.all([supabase.from(fuelSource).select("*").order("entry_date",{ascending:false}),supabase.from("vehicles").select("id,code,plate")]);
     if(fr.error)throw fr.error;if(vr.error)throw vr.error;
     fuel=fr.data||[];vehicles=vr.data||[];
     renderingFuel=true;
-    tbody.innerHTML=fuel.length?fuel.map(x=>'<tr><td>'+esc(x.entry_date)+'</td><td>'+esc(vehicles.find(v=>v.id===x.vehicle_id)?.code||"—")+'</td><td>'+Number(x.gallons||0).toFixed(2)+'</td><td>'+(allowed.has("finanzas")?money(x.price_per_gallon):"—")+'</td><td><strong>'+(allowed.has("finanzas")?money(x.total_cost):"—")+'</strong></td><td>'+(x.odometer??"—")+'</td><td>'+(x.kilometers_driven==null?"—":Number(x.kilometers_driven).toLocaleString("es-GT")+" km")+'</td><td>'+esc(x.supplier||"—")+'</td><td><div class="ext-actions"><button class="ext-action light" data-ext-edit-fuel="'+x.id+'">Editar</button><button class="ext-action light" data-ext-del-fuel="'+x.id+'">Eliminar</button></div></td></tr>').join(""):'<tr><td colspan="9" class="empty-state">No hay cargas registradas.</td></tr>';
+    tbody.innerHTML=fuel.length?fuel.map(x=>'<tr><td>'+esc(x.entry_date)+'</td><td>'+esc(vehicles.find(v=>v.id===x.vehicle_id)?.code||"—")+'</td><td>'+Number(x.gallons||0).toFixed(2)+'</td><td>'+"—"+'</td><td><strong>'+"—"+'</strong></td><td>'+(x.odometer??"—")+'</td><td>'+(x.kilometers_driven==null?"—":Number(x.kilometers_driven).toLocaleString("es-GT")+" km")+'</td><td>'+esc(x.supplier||"—")+'</td><td><div class="ext-actions"><button class="ext-action light" data-ext-edit-fuel="'+x.id+'">Editar</button><button class="ext-action light" data-ext-del-fuel="'+x.id+'">Eliminar</button></div></td></tr>').join(""):'<tr><td colspan="9" class="empty-state">No hay cargas registradas.</td></tr>';
   };
   const obs=new MutationObserver(()=>{
     if(renderingFuel){renderingFuel=false;return;}
@@ -775,16 +804,15 @@ async function enableGallonsFuel() {
     }
     const x=fuel.find(x=>x.id===ed.dataset.extEditFuel);if(!x)return;
     editingFuelId=x.id;
-    $("fuelVehicle").value=x.vehicle_id;$("fuelDate").value=x.entry_date;$("fuelLiters").value=x.gallons;$("fuelPrice").value=x.price_per_gallon;$("fuelCost").value=x.total_cost;$("fuelOdometer").value=x.odometer??"";$("fuelSupplier").value=x.supplier||"";$("fuelNotes").value=x.notes||"";
+    $("fuelVehicle").value=x.vehicle_id;$("fuelDate").value=x.entry_date;$("fuelLiters").value=x.gallons;$("fuelPrice").value=x.price_per_gallon??0;$("fuelCost").value=x.total_cost??0;$("fuelOdometer").value=x.odometer??"";$("fuelSupplier").value=x.supplier||"";$("fuelNotes").value=x.notes||"";
     $("fuelModalTitle").textContent="Editar combustible";$("fuelModal").classList.add("open");
   },true);
   form.addEventListener("submit",async e=>{
     e.preventDefault();e.stopImmediatePropagation();
     const gallons=Number($("fuelLiters").value),price=Number($("fuelPrice").value),odo=$("fuelOdometer").value?Number($("fuelOdometer").value):null;
     if(gallons<=0||price<0)return notify("Ingresa galones y precio válidos.");
-    const financeAccess=allowed.has("finanzas");
-    const safePrice=financeAccess?price:0;
-    const p={vehicle_id:$("fuelVehicle").value,entry_date:$("fuelDate").value,gallons,price_per_gallon:safePrice,liters:Number((gallons*3.785411784).toFixed(3)),price_per_liter:Number((safePrice/3.785411784).toFixed(4)),total_cost:Number((gallons*safePrice).toFixed(2)),odometer:odo,supplier:$("fuelSupplier").value.trim(),notes:$("fuelNotes").value.trim(),created_by:userId};
+    const p={vehicle_id:$("fuelVehicle").value,entry_date:$("fuelDate").value,gallons,liters:Number((gallons*3.785411784).toFixed(3)),odometer:odo,supplier:$("fuelSupplier").value.trim(),notes:$("fuelNotes").value.trim(),created_by:userId};
+    if(!editingFuelId)Object.assign(p,{price_per_gallon:0,price_per_liter:0,total_cost:0});
     const q=editingFuelId?supabase.from("fuel_entries").update(p).eq("id",editingFuelId):supabase.from("fuel_entries").insert(p);
     const {error}=await q;if(error)return fail("guardar el combustible",error);
     editingFuelId=null;$("fuelModal").classList.remove("open");form.reset();await load();

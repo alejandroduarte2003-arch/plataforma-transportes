@@ -965,6 +965,7 @@
                                     <th>CÓDIGO</th>
                                     <th>PLACA</th>
                                     <th>TIPO</th>
+                                    <th>USO ESCOLAR</th>
                                     <th>MARCA / MODELO</th>
                                     <th>CAPACIDAD</th>
                                     <th>ESTADO</th>
@@ -972,10 +973,14 @@
                                 </tr>
                             </thead>
                             <tbody id="vehiclesTableBody">
-                                <tr><td colspan="7" class="empty-state">No hay vehículos registrados todavía.</td></tr>
+                                <tr><td colspan="8" class="empty-state">No hay vehículos registrados todavía.</td></tr>
                             </tbody>
                         </table>
                     </div>
+                </div>
+                <div class="panel" id="schoolBusVehiclesPanel" hidden>
+                    <div class="panel-heading"><h3>Buses registrados en bus escolar</h3><span>Vehículos asignados al transporte escolar</span></div>
+                    <div class="table-wrapper"><table><thead><tr><th>Código</th><th>Placa</th><th>Tipo</th><th>Intervalo de servicio</th><th>Estado</th></tr></thead><tbody id="schoolBusVehiclesList"></tbody></table></div>
                 </div>
 
             </section>
@@ -1137,7 +1142,7 @@
             <!-- ================================= -->
 
             <section class="view" id="view-personal">
-                <div class="page-heading"><h1>Personal</h1><p>Administra trabajadores, préstamos y pagos de planilla.</p></div>
+                <div class="page-heading"><h1>Personal</h1><p>Consulta y registra información operativa de los trabajadores.</p></div>
                 <div class="stats-grid">
                     <div class="stat-card"><span>Trabajadores activos</span><h2 id="employeeActiveTotal">0</h2><p>Personal vigente</p></div>
                     <div class="stat-card"><span>Préstamos activos</span><h2 id="loanActiveTotal">0</h2><p>Obligaciones pendientes</p></div>
@@ -1171,7 +1176,7 @@
             <!-- ================================= -->
 
             <section class="view" id="view-flota">
-                <div class="page-heading"><h1>Flota y gastos</h1><p>Controla combustible, mantenimiento y repuestos de cada vehículo.</p></div>
+                <div class="page-heading"><h1>Flota</h1><p>Control operativo de combustible, mantenimiento y repuestos. Los costos se administran en Finanzas.</p></div>
                 <div class="stats-grid">
                     <div class="stat-card"><span>Gasto en combustible</span><h2 id="fuelTotalCost">Q0.00</h2><p>Registros acumulados</p></div>
                     <div class="stat-card"><span>Mantenimiento</span><h2 id="maintenanceTotalCost">Q0.00</h2><p>Servicios registrados</p></div>
@@ -1184,7 +1189,7 @@
                     <button class="fleet-tab" type="button" data-fleet-tab="parts">Repuestos</button>
                 </div>
                 <div class="fleet-panel active" id="fleet-fuel">
-                    <div class="section-toolbar"><div><h3>Control de combustible</h3><p class="fleet-hint">Cargas, litros, precio y kilometraje.</p></div><button class="primary-button" id="addFuelButton" type="button">+ Registrar combustible</button></div>
+                    <div class="section-toolbar"><div><h3>Control de combustible</h3><p class="fleet-hint">Cargas, litros y kilometraje.</p></div><button class="primary-button" id="addFuelButton" type="button">+ Registrar combustible</button></div><div class="panel" id="serviceOdometerAlerts"><p class="empty-state">Cargando alertas de servicio...</p></div>
                     <div class="toolbar-filters"><input class="field-control" id="fuelSearch" type="search" placeholder="Buscar vehículo o proveedor"><input class="field-control" id="fuelPeriodFilter" type="month" aria-label="Filtrar período"></div>
                     <div class="panel table-panel"><div class="table-wrapper"><table><thead><tr><th>Fecha</th><th>Vehículo</th><th>Litros</th><th>Precio / litro</th><th>Total</th><th>Odómetro</th><th>Proveedor</th><th>Acciones</th></tr></thead><tbody id="fuelTableBody"><tr><td colspan="8" class="empty-state">Cargando...</td></tr></tbody></table></div></div>
                 </div>
@@ -1228,7 +1233,7 @@
                             <button class="primary-button" id="addReceivableButton" type="button">+ Nueva cuenta</button>
                         </div>
                         <div class="toolbar-filters"><input class="field-control" id="receivableSearch" type="search" placeholder="Buscar cliente o servicio"><select class="field-control" id="receivableStatusFilter"><option value="">Todos los estados</option><option>Pendiente</option><option>Parcial</option><option>Pagada</option><option>Cancelada</option></select></div>
-                        <div class="panel table-panel"><div class="table-wrapper"><table><thead><tr><th>Cliente</th><th>Servicio</th><th>Fecha</th><th>Vencimiento</th><th>Total</th><th>Abonado</th><th>Saldo</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="receivablesTableBody"><tr><td colspan="9" class="empty-state">Cargando...</td></tr></tbody></table></div></div>
+                        <div class="panel table-panel"><div class="table-wrapper"><table><thead><tr><th>Cliente</th><th>Servicio</th><th>Fecha</th><th>Vencimiento</th><th>Total</th><th>Abonado</th><th>Saldo</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="receivablesTableBody"><tr><td colspan="9" class="empty-state">Cargando...</td></tr></tbody></table></div></div><div class="section-toolbar" style="margin-top:22px"><div><h3>Historial de cobros</h3><p class="personal-hint">Cambia el estado de un abono sin crear movimientos duplicados.</p></div><select class="field-control" id="collectionStatusFilter"><option value="">Todos los estados</option><option>Pagado</option><option>Cancelado</option></select></div><div class="panel table-panel"><div class="table-wrapper"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Referencia</th><th>Monto</th><th>Estado</th></tr></thead><tbody id="financialCollectionsTableBody"><tr><td colspan="5" class="empty-state">Cargando...</td></tr></tbody></table></div></div>
                     </div>
                     <div class="personal-panel" id="finance-pagos">
                         <div class="section-toolbar">
@@ -1425,7 +1430,8 @@
                         permission.can_access === true &&
                         Object.prototype.hasOwnProperty.call(moduleNames, permission.module_code) &&
                         permission.module_code !== "inicio" &&
-                        permission.module_code !== "administracion"
+                        permission.module_code !== "administracion" &&
+                        permission.module_code !== "finanzas"
                     ) {
                         allowedModules.add(permission.module_code);
                     }
@@ -1771,7 +1777,11 @@
             vehicleForm.elements.model.value = vehicle.model || "";
             vehicleForm.elements.status.value = vehicle.status || "Disponible";
             vehicleForm.elements.notes.value = vehicle.notes || "";
+            vehicleForm.elements.is_school_bus.checked = vehicle.isSchoolBus === true;
+            vehicleForm.elements.service_interval_km.value = vehicle.serviceIntervalKm ?? "";
         }
+        const adminOnlyFields=["vehicleIsSchoolBus","vehicleServiceInterval"];
+        adminOnlyFields.forEach(id=>{const el=document.getElementById(id);if(el?.closest(".form-field"))el.closest(".form-field").hidden=!allowedModules.has("administracion");});
         vehicleModal.classList.add("open");
         vehicleModal.setAttribute("aria-hidden", "false");
     }
@@ -1801,9 +1811,15 @@
         document.getElementById("vehicleInactive").textContent =
             vehicles.filter(vehicle => vehicle.status === "Inactivo").length;
 
+        const schoolBusPanel=document.getElementById("schoolBusVehiclesPanel");
+        if(schoolBusPanel){
+            schoolBusPanel.hidden=!allowedModules.has("administracion");
+            const buses=vehicles.filter(v=>v.isSchoolBus);
+            document.getElementById("schoolBusVehiclesList").innerHTML=buses.length?buses.map(v=>'<tr><td>'+escapeHtml(v.code)+'</td><td>'+escapeHtml(v.plate)+'</td><td>'+escapeHtml(v.type)+'</td><td>'+(v.serviceIntervalKm?Number(v.serviceIntervalKm).toLocaleString("es-GT")+" km":"No configurado")+'</td><td>'+escapeHtml(v.status)+'</td></tr>').join(""):'<tr><td colspan="5" class="empty-state">No hay buses asignados al transporte escolar.</td></tr>';
+        }
         if (!filtered.length) {
             vehiclesTableBody.innerHTML =
-                '<tr><td colspan="7" class="empty-state">No se encontraron vehículos.</td></tr>';
+                '<tr><td colspan="8" class="empty-state">No se encontraron vehículos.</td></tr>';
             return;
         }
 
@@ -1812,6 +1828,7 @@
                 <td>${escapeHtml(vehicle.code)}</td>
                 <td><strong>${escapeHtml(vehicle.plate)}</strong></td>
                 <td>${escapeHtml(vehicle.type)}</td>
+                <td>${vehicle.isSchoolBus ? '<span class="status-pill">Bus escolar</span>' : "—"}</td>
                 <td>${escapeHtml([vehicle.brand, vehicle.model].filter(Boolean).join(" ") || "—")}</td>
                 <td>${vehicle.capacity} pasajeros</td>
                 <td><span class="status-pill">${escapeHtml(vehicle.status)}</span></td>
@@ -1862,7 +1879,9 @@
                 brand: String(formData.get("brand")).trim(),
                 model: String(formData.get("model")).trim(),
                 status: String(formData.get("status")),
-                notes: String(formData.get("notes")).trim()
+                notes: String(formData.get("notes")).trim(),
+                is_school_bus: formData.get("is_school_bus") === "on",
+                service_interval_km: formData.get("service_interval_km") ? Number(formData.get("service_interval_km")) : null
             };
 
             const { error } = editingVehicleId
@@ -2028,7 +2047,7 @@
             const emptyResult = { data: [], error: null };
             const [vehicleResult, tripResult, boardingResult] = await Promise.all([
                 canLoadVehicles ? supabase.from("vehicles").select("*").order("created_at", { ascending: false }) : Promise.resolve(emptyResult),
-                canLoadTrips ? supabase.from("trips").select("id,date,vehicle_id,origin,destination,responsible,service_type,status,notes,created_by,created_at,updated_at").order("date", { ascending: false }) : Promise.resolve(emptyResult),
+                canLoadTrips ? supabase.from("trips_operational").select("*").order("date", { ascending: false }) : Promise.resolve(emptyResult),
                 canLoadBoardings ? supabase.from("boardings").select("*").order("date", { ascending: false }) : Promise.resolve(emptyResult)
             ]);
 
@@ -2045,7 +2064,9 @@
                 brand: item.brand || "",
                 model: item.model || "",
                 status: item.status,
-                notes: item.notes || ""
+                notes: item.notes || "",
+                isSchoolBus: item.is_school_bus === true,
+                serviceIntervalKm: item.service_interval_km ?? null
             }));
 
             trips = (tripResult.data || []).map(item => ({
@@ -2058,7 +2079,9 @@
                 serviceType: item.service_type,
                 income: Number(item.income || 0),
                 status: item.status,
-                notes: item.notes || ""
+                notes: item.notes || "",
+                isSchoolBus: item.is_school_bus === true,
+                serviceIntervalKm: item.service_interval_km ?? null
             }));
 
             boardings = (boardingResult.data || []).map(item => ({
@@ -2069,7 +2092,9 @@
                 time: item.time || "",
                 boardingPoint: item.boarding_point || "",
                 contact: item.contact || "",
-                notes: item.notes || ""
+                notes: item.notes || "",
+                isSchoolBus: item.is_school_bus === true,
+                serviceIntervalKm: item.service_interval_km ?? null
             }));
 
             renderVehicles();
@@ -2208,28 +2233,8 @@
         const target=document.getElementById("employeeProfileContent");
         target.dataset.employeeId=employeeId;
         document.getElementById("employeeProfileTitle").textContent=worker.fullName;
-        target.innerHTML='<p class="form-message">Cargando historial de planillas...</p>';
+        target.innerHTML='<div class="employee-profile-meta"><span><strong>Puesto:</strong> '+escapeHtml(worker.position||"—")+'</span><span><strong>Teléfono:</strong> '+escapeHtml(worker.phone||"—")+'</span><span><strong>Estado:</strong> '+escapeHtml(worker.status)+'</span><span><strong>Fecha de ingreso:</strong> '+escapeHtml(worker.hireDate||"—")+'</span></div><p class="form-message">La información de salarios, préstamos y planillas se consulta únicamente en Finanzas.</p>';
         openPersonalModal("employeeProfileModal");
-        const {data,error}=await supabase.from("payroll_records").select("*").eq("employee_id",employeeId).order("period",{ascending:false}).order("fortnight",{ascending:false});
-        if(error){target.innerHTML='<p class="form-message">No se pudo cargar el historial de planillas. '+escapeHtml(error.message)+'</p>';return;}
-        const rows=data||[],activeRows=rows.filter(x=>!x.deleted_at),paid=activeRows.filter(x=>x.status==="Pagada"),pending=activeRows.filter(x=>x.status==="Pendiente");
-        const sum=(items)=>items.reduce((s,x)=>s+Number(x.net_pay||0),0);
-        const canManagePayroll=allowedModules.has("finanzas");
-        target.innerHTML='<div class="stats-grid employee-profile-stats">'+
-            '<div class="stat-card"><span>Quincenas registradas</span><h2>'+activeRows.length+'</h2></div>'+
-            '<div class="stat-card"><span>Total pagado</span><h2>'+money(sum(paid))+'</h2></div>'+
-            '<div class="stat-card"><span>Pendiente de pago</span><h2>'+money(sum(pending))+'</h2></div></div>'+
-            '<div class="employee-profile-meta"><span><strong>Puesto:</strong> '+escapeHtml(worker.position||"—")+'</span><span><strong>Teléfono:</strong> '+escapeHtml(worker.phone||"—")+'</span><span><strong>Estado:</strong> '+escapeHtml(worker.status)+'</span></div>'+
-            '<h3 class="employee-profile-heading">Historial de planillas</h3>'+
-            (rows.length?'<div class="table-wrapper"><table class="employee-profile-table"><thead><tr><th>Período</th><th>Sueldo base</th><th>KPI (Quejas / Limpieza / Retrasos)</th><th>Bono</th><th>Préstamo</th><th>Otras deducciones</th><th>Neto</th><th>Estado</th>'+(canManagePayroll?'<th>Acción</th>':'')+'</tr></thead><tbody>'+
-            rows.map(x=>{
-                const deleted=!!x.deleted_at;
-                const statusLabel=deleted?"Eliminada":x.status;
-                const statusDate=deleted?new Date(x.deleted_at).toLocaleString("es-GT"):(x.payment_date?x.payment_date:"");
-                const actions=canManagePayroll&&!deleted&&x.status==="Pendiente"?'<button class="table-action" data-profile-payroll-paid="'+x.id+'">Marcar pagada</button> <button class="table-action" data-profile-payroll-delete="'+x.id+'">Eliminar</button>':"—";
-                return '<tr'+(deleted?' class="payroll-deleted-row"':'')+'><td>'+escapeHtml(String(x.period).slice(0,7))+' · '+(Number(x.fortnight)===1?'1.ª quincena':'2.ª quincena')+'</td><td>'+money(x.base_salary)+'</td><td>'+(x.kpi_percentage==null?'—':Number(x.kpi_percentage).toFixed(1)+'%')+'<br><small>Q:'+ (x.kpi_complaints??'—')+' · L:'+ (x.kpi_cleanliness??'—')+' · R:'+ (x.kpi_delays??'—')+'</small></td><td>'+money(x.bonuses)+'</td><td>'+money(x.loan_deduction)+'</td><td>'+money(x.other_deductions)+'</td><td><strong>'+money(x.net_pay)+'</strong></td><td><span class="status-pill">'+escapeHtml(statusLabel)+'</span>'+(statusDate?'<br><small>'+(deleted?'Borrado el ':'Pagado el ')+escapeHtml(statusDate)+'</small>':'')+'</td>'+(canManagePayroll?'<td>'+actions+'</td>':'')+'</tr>';
-            }).join("")+
-            '</tbody></table></div>':'<p class="form-message">Este trabajador todavía no tiene planillas registradas.</p>');
     }
         function renderEmployees(){
         const q=document.getElementById("employeeSearch").value.trim().toLowerCase(),st=document.getElementById("employeeStatusFilter").value;
@@ -2249,15 +2254,11 @@
     function renderPersonal(){renderPersonalSummary();renderEmployees();renderLoans();renderPayroll();refreshPersonalSelects();}
     async function loadPersonalData(){
         try{
-            const [er,lr,pr]=await Promise.all([
-                supabase.from("employees").select("id,full_name,dpi,position,phone,hire_date,status,notes").order("full_name"),
-                supabase.from("employee_loans").select("*").order("created_at",{ascending:false}),
-                supabase.from("payroll_records").select("*").is("deleted_at",null).order("period",{ascending:false})
-            ]);
-            if(er.error)throw er.error;if(lr.error)throw lr.error;if(pr.error)throw pr.error;
-            employees=(er.data||[]).map(x=>({id:x.id,fullName:x.full_name,dpi:x.dpi||"",position:x.position||"",phone:x.phone||"",hireDate:x.hire_date||"",baseSalary:0,status:x.status,notes:x.notes||""}));
-            employeeLoans=(lr.data||[]).map(x=>({id:x.id,employeeId:x.employee_id,reason:x.reason||"",amount:Number(x.amount),balance:Number(x.balance),installmentAmount:Number(x.installment_amount),installmentsTotal:x.installments_total,installmentsPaid:x.installments_paid,startDate:x.start_date,status:x.status,notes:x.notes||""}));
-            payrollRecords=(pr.data||[]).map(x=>({id:x.id,employeeId:x.employee_id,period:x.period,fortnight:Number(x.fortnight||1),kpiComplaints:x.kpi_complaints,kpiCleanliness:x.kpi_cleanliness,kpiDelays:x.kpi_delays,kpiPercentage:x.kpi_percentage==null?null:Number(x.kpi_percentage),baseSalary:Number(x.base_salary),bonuses:Number(x.bonuses),otherDeductions:Number(x.other_deductions),loanDeduction:Number(x.loan_deduction),netPay:Number(x.net_pay),status:x.status,paymentDate:x.payment_date||"",notes:x.notes||""}));
+            const {data,error}=await supabase.from("employees_operational").select("*").order("full_name");
+            if(error)throw error;
+            employees=(data||[]).map(x=>({id:x.id,fullName:x.full_name,dpi:x.dpi||"",position:x.position||"",phone:x.phone||"",hireDate:x.hire_date||"",baseSalary:0,status:x.status,notes:x.notes||""}));
+            // Préstamos y planillas se administran exclusivamente dentro de Finanzas.
+            employeeLoans=[];payrollRecords=[];
             renderPersonal();
         }catch(error){showOperationError(error,"cargar los registros de Personal");}
     }
@@ -2394,33 +2395,52 @@
         document.getElementById("maintenanceTotalCost").textContent=fleetMoney(maint);
         document.getElementById("partsTotalCost").textContent=fleetMoney(parts);
         document.getElementById("fleetTotalCost").textContent=fleetMoney(fuel+maint+parts);
+        const costStats=document.querySelector("#view-flota > .stats-grid");if(costStats)costStats.hidden=true;
+        let privateFleetStyle=document.getElementById("privateFleetFinanceColumns");
+        if(!privateFleetStyle){privateFleetStyle=document.createElement("style");privateFleetStyle.id="privateFleetFinanceColumns";document.head.appendChild(privateFleetStyle);}
+        privateFleetStyle.textContent="#fleet-fuel th:nth-child(4),#fleet-fuel th:nth-child(5),#fleet-maintenance th:nth-child(5),#fleet-parts th:nth-child(6){display:none!important}";
     }
     function renderFuel(){
         const q=document.getElementById("fuelSearch").value.trim().toLowerCase(),period=document.getElementById("fuelPeriodFilter").value;
         const rows=fuelEntries.filter(x=>(fleetVehicleLabel(x.vehicleId)+" "+x.supplier).toLowerCase().includes(q)&&(!period||x.entryDate.startsWith(period)));
-        document.getElementById("fuelTableBody").innerHTML=rows.length?rows.map(x=>`<tr><td>${x.entryDate}</td><td>${escapeHtml(fleetVehicleLabel(x.vehicleId))}</td><td>${x.liters.toFixed(2)}</td><td>${fleetMoney(x.pricePerLiter)}</td><td><strong>${fleetMoney(x.totalCost)}</strong></td><td>${x.odometer??"—"}</td><td>${escapeHtml(x.supplier||"—")}</td><td><div class="table-actions"><button class="table-action" data-edit-fuel="${x.id}">Editar</button><button class="table-action" data-delete-fuel="${x.id}">Eliminar</button></div></td></tr>`).join(""):'<tr><td colspan="8" class="empty-state">No hay cargas de combustible registradas.</td></tr>';
+        const adminFinance=false;
+        document.getElementById("fuelTableBody").innerHTML=rows.length?rows.map(x=>`<tr><td>${x.entryDate}</td><td>${escapeHtml(fleetVehicleLabel(x.vehicleId))}</td><td>${x.liters.toFixed(2)}</td>${adminFinance?`<td>${fleetMoney(x.pricePerLiter)}</td><td><strong>${fleetMoney(x.totalCost)}</strong></td>`:""}<td>${x.odometer??"—"}</td><td>${escapeHtml(x.supplier||"—")}</td><td><div class="table-actions"><button class="table-action" data-edit-fuel="${x.id}">Editar</button><button class="table-action" data-delete-fuel="${x.id}">Eliminar</button></div></td></tr>`).join(""):`<tr><td colspan="${adminFinance?8:6}" class="empty-state">No hay cargas de combustible registradas.</td></tr>`;
     }
     function renderMaintenance(){
         const q=document.getElementById("maintenanceSearch").value.trim().toLowerCase(),st=document.getElementById("maintenanceStatusFilter").value;
         const rows=maintenanceRecords.filter(x=>(fleetVehicleLabel(x.vehicleId)+" "+x.maintenanceType+" "+x.description+" "+x.provider).toLowerCase().includes(q)&&(!st||x.status===st));
-        document.getElementById("maintenanceTableBody").innerHTML=rows.length?rows.map(x=>`<tr><td>${x.serviceDate}</td><td>${escapeHtml(fleetVehicleLabel(x.vehicleId))}</td><td><strong>${escapeHtml(x.maintenanceType)}</strong><br><small>${escapeHtml(x.description)}</small></td><td>${escapeHtml(x.provider||"—")}</td><td>${fleetMoney(x.cost)}</td><td>${x.nextServiceDate||"—"}</td><td><span class="status-pill">${x.status}</span></td><td><div class="table-actions"><button class="table-action" data-edit-maintenance="${x.id}">Editar</button><button class="table-action" data-delete-maintenance="${x.id}">Eliminar</button></div></td></tr>`).join(""):'<tr><td colspan="8" class="empty-state">No hay mantenimientos registrados.</td></tr>';
+        const adminFinance=false;
+        document.getElementById("maintenanceTableBody").innerHTML=rows.length?rows.map(x=>`<tr><td>${x.serviceDate}</td><td>${escapeHtml(fleetVehicleLabel(x.vehicleId))}</td><td><strong>${escapeHtml(x.maintenanceType)}</strong><br><small>${escapeHtml(x.description)}</small></td><td>${escapeHtml(x.provider||"—")}</td>${adminFinance?`<td>${fleetMoney(x.cost)}</td>`:""}<td>${x.nextServiceDate||"—"}</td><td><span class="status-pill">${x.status}</span></td><td><div class="table-actions"><button class="table-action" data-edit-maintenance="${x.id}">Editar</button><button class="table-action" data-delete-maintenance="${x.id}">Eliminar</button></div></td></tr>`).join(""):`<tr><td colspan="${adminFinance?8:7}" class="empty-state">No hay mantenimientos registrados.</td></tr>`;
     }
     function renderParts(){
         const q=document.getElementById("partsSearch").value.trim().toLowerCase(),action=document.getElementById("partsActionFilter").value;
         const rows=vehicleParts.filter(x=>(fleetVehicleLabel(x.vehicleId)+" "+x.partName+" "+x.supplier).toLowerCase().includes(q)&&(!action||x.action===action));
-        document.getElementById("partsTableBody").innerHTML=rows.length?rows.map(x=>`<tr><td>${x.replacementDate}</td><td>${escapeHtml(fleetVehicleLabel(x.vehicleId))}</td><td>${escapeHtml(x.partName)}</td><td>${x.action}</td><td>${x.quantity}</td><td><strong>${fleetMoney(x.totalCost)}</strong></td><td>${escapeHtml(x.supplier||"—")}</td><td><div class="table-actions"><button class="table-action" data-edit-part="${x.id}">Editar</button><button class="table-action" data-delete-part="${x.id}">Eliminar</button></div></td></tr>`).join(""):'<tr><td colspan="8" class="empty-state">No hay repuestos registrados.</td></tr>';
+        const adminFinance=false;
+        document.getElementById("partsTableBody").innerHTML=rows.length?rows.map(x=>`<tr><td>${x.replacementDate}</td><td>${escapeHtml(fleetVehicleLabel(x.vehicleId))}</td><td>${escapeHtml(x.partName)}</td><td>${x.action}</td><td>${x.quantity}</td>${adminFinance?`<td><strong>${fleetMoney(x.totalCost)}</strong></td>`:""}<td>${escapeHtml(x.supplier||"—")}</td><td><div class="table-actions"><button class="table-action" data-edit-part="${x.id}">Editar</button><button class="table-action" data-delete-part="${x.id}">Eliminar</button></div></td></tr>`).join(""):`<tr><td colspan="${adminFinance?8:7}" class="empty-state">No hay repuestos registrados.</td></tr>`;
     }
-    function renderFleet(){renderFleetSummary();renderFuel();renderMaintenance();renderParts();refreshFleetVehicleOptions();}
+    function renderServiceOdometerAlerts(){
+        const box=document.getElementById("serviceOdometerAlerts");if(!box)return;
+        const alerts=vehicles.filter(v=>Number(v.serviceIntervalKm)>0).map(v=>{
+            const last=maintenanceRecords.filter(m=>m.vehicleId===v.id&&m.status==="Completado"&&Number.isFinite(Number(m.odometer))&&m.odometer!==null).sort((a,b)=>String(b.serviceDate).localeCompare(String(a.serviceDate)))[0];
+            const current=fuelEntries.filter(f=>f.vehicleId===v.id&&f.odometer!==null&&f.odometer!==undefined).reduce((max,f)=>Math.max(max,Number(f.odometer)||0),Number(last?.odometer||0));
+            if(!last)return {vehicle:v,missing:true};
+            const next=Number(last.odometer)+Number(v.serviceIntervalKm),remaining=next-current;
+            return {vehicle:v,missing:false,next,current,remaining};
+        });
+        const visible=alerts.filter(a=>a.missing||a.remaining<=0);
+        box.innerHTML=visible.length?'<h3 style="font-size:13px;margin-bottom:10px">Alertas de mantenimiento por kilometraje</h3>'+visible.map(a=>'<div style="padding:10px 0;border-bottom:1px solid #e5e7eb"><strong>'+escapeHtml(a.vehicle.code+' · '+a.vehicle.plate)+'</strong><p style="font-size:11px;color:#6b7280;margin-top:4px">'+(a.missing?'Registra el odómetro del último servicio para activar el control.':a.remaining<=0?'<strong style="color:#b91c1c">Servicio requerido</strong> · Se superó el kilometraje programado. Próximo servicio: '+a.next.toLocaleString('es-GT')+' km.':'<strong style="color:#92400e">Servicio próximo</strong> · Faltan '+a.remaining.toLocaleString('es-GT')+' km. Próximo servicio: '+a.next.toLocaleString('es-GT')+' km.')+'</p></div>').join(""):'<p class="empty-state">No hay servicios próximos. Configura el intervalo de servicio en la ficha de cada vehículo.</p>';
+    }
+    function renderFleet(){renderFleetSummary();renderFuel();renderMaintenance();renderParts();renderServiceOdometerAlerts();refreshFleetVehicleOptions();}
     async function loadFlotaData(){
         try{
             const [vr,fr,mr,pr]=await Promise.all([
-                supabase.from("vehicles").select("id,code,plate,type,capacity,brand,model,status,notes").order("code"),
-                supabase.from("fuel_entries").select(allowedModules.has("finanzas") ? "*" : "id,vehicle_id,entry_date,gallons,odometer,kilometers_driven,supplier,notes,created_by,created_at,updated_at,previous_odometer").order("entry_date",{ascending:false}),
-                supabase.from("maintenance_records").select(allowedModules.has("finanzas") ? "*" : "id,vehicle_id,service_date,maintenance_type,description,provider,odometer,next_service_date,status,notes,created_by,created_at,updated_at").order("service_date",{ascending:false}),
-                supabase.from("vehicle_parts").select(allowedModules.has("finanzas") ? "*" : "id,vehicle_id,replacement_date,part_name,action,quantity,supplier,odometer,notes,created_by,created_at,updated_at").order("replacement_date",{ascending:false})
+                supabase.from("vehicles").select("id,code,plate,type,capacity,brand,model,status,notes,is_school_bus,service_interval_km").order("code"),
+                supabase.from("fuel_entries_operational").select("*").order("entry_date",{ascending:false}),
+                supabase.from("maintenance_records_operational").select("*").order("service_date",{ascending:false}),
+                supabase.from("vehicle_parts_operational").select("*").order("replacement_date",{ascending:false})
             ]);
             if(vr.error)throw vr.error;if(fr.error)throw fr.error;if(mr.error)throw mr.error;if(pr.error)throw pr.error;
-            vehicles=(vr.data||[]).map(item=>({id:item.id,code:item.code,plate:item.plate,type:item.type,capacity:item.capacity,brand:item.brand||"",model:item.model||"",status:item.status,notes:item.notes||""}));
+            vehicles=(vr.data||[]).map(item=>({id:item.id,code:item.code,plate:item.plate,type:item.type,capacity:item.capacity,brand:item.brand||"",model:item.model||"",status:item.status,notes:item.notes||"",isSchoolBus:item.is_school_bus===true,serviceIntervalKm:item.service_interval_km??null}));
             fuelEntries=(fr.data||[]).map(x=>({id:x.id,vehicleId:x.vehicle_id,entryDate:x.entry_date,liters:Number(x.liters),pricePerLiter:Number(x.price_per_liter),totalCost:Number(x.total_cost),odometer:x.odometer,supplier:x.supplier||"",notes:x.notes||""}));
             maintenanceRecords=(mr.data||[]).map(x=>({id:x.id,vehicleId:x.vehicle_id,serviceDate:x.service_date,maintenanceType:x.maintenance_type,description:x.description||"",provider:x.provider||"",cost:Number(x.cost),odometer:x.odometer,nextServiceDate:x.next_service_date||"",status:x.status,notes:x.notes||""}));
             vehicleParts=(pr.data||[]).map(x=>({id:x.id,vehicleId:x.vehicle_id,replacementDate:x.replacement_date,partName:x.part_name,action:x.action,quantity:Number(x.quantity),unitCost:Number(x.unit_cost),totalCost:Number(x.total_cost),supplier:x.supplier||"",odometer:x.odometer,notes:x.notes||""}));
@@ -2461,15 +2481,21 @@
     }
     document.getElementById("fuelForm").addEventListener("submit",async e=>{
         e.preventDefault();const liters=Number(document.getElementById("fuelLiters").value),price=Number(document.getElementById("fuelPrice").value),cost=Number((liters*price).toFixed(2));
-        await saveFleetRecord("fuelForm","fuel_entries",{vehicle_id:document.getElementById("fuelVehicle").value,entry_date:document.getElementById("fuelDate").value,liters,price_per_liter:price,total_cost:cost,odometer:document.getElementById("fuelOdometer").value?Number(document.getElementById("fuelOdometer").value):null,supplier:document.getElementById("fuelSupplier").value.trim(),notes:document.getElementById("fuelNotes").value.trim()},editingFuelId,"guardar el registro de combustible");
+        const payload={vehicle_id:document.getElementById("fuelVehicle").value,entry_date:document.getElementById("fuelDate").value,liters,odometer:document.getElementById("fuelOdometer").value?Number(document.getElementById("fuelOdometer").value):null,supplier:document.getElementById("fuelSupplier").value.trim(),notes:document.getElementById("fuelNotes").value.trim()};
+        if(!editingFuelId)Object.assign(payload,{price_per_liter:0,price_per_gallon:0,total_cost:0});
+        await saveFleetRecord("fuelForm","fuel_entries",payload,editingFuelId,"guardar el registro de combustible");
     });
     document.getElementById("maintenanceForm").addEventListener("submit",async e=>{
         e.preventDefault();const date=document.getElementById("maintenanceDate").value,next=document.getElementById("maintenanceNextDate").value;if(next&&next<date){alert("La fecha del próximo mantenimiento no puede ser anterior al servicio.");return;}
-        await saveFleetRecord("maintenanceForm","maintenance_records",{vehicle_id:document.getElementById("maintenanceVehicle").value,service_date:date,maintenance_type:document.getElementById("maintenanceType").value.trim(),description:document.getElementById("maintenanceDescription").value.trim(),provider:document.getElementById("maintenanceProvider").value.trim(),cost:Number(document.getElementById("maintenanceCost").value),odometer:document.getElementById("maintenanceOdometer").value?Number(document.getElementById("maintenanceOdometer").value):null,next_service_date:next||null,status:document.getElementById("maintenanceStatus").value,notes:document.getElementById("maintenanceNotes").value.trim()},editingMaintenanceId,"guardar el mantenimiento");
+        const payload={vehicle_id:document.getElementById("maintenanceVehicle").value,service_date:date,maintenance_type:document.getElementById("maintenanceType").value.trim(),description:document.getElementById("maintenanceDescription").value.trim(),provider:document.getElementById("maintenanceProvider").value.trim(),odometer:document.getElementById("maintenanceOdometer").value?Number(document.getElementById("maintenanceOdometer").value):null,next_service_date:next||null,status:document.getElementById("maintenanceStatus").value,notes:document.getElementById("maintenanceNotes").value.trim()};
+        if(!editingMaintenanceId)payload.cost=0;
+        await saveFleetRecord("maintenanceForm","maintenance_records",payload,editingMaintenanceId,"guardar el mantenimiento");
     });
     document.getElementById("partsForm").addEventListener("submit",async e=>{
-        e.preventDefault();const quantity=Number(document.getElementById("partsQuantity").value),unit=Number(document.getElementById("partsUnitCost").value);
-        await saveFleetRecord("partsForm","vehicle_parts",{vehicle_id:document.getElementById("partsVehicle").value,replacement_date:document.getElementById("partsDate").value,part_name:document.getElementById("partsName").value.trim(),action:document.getElementById("partsAction").value,quantity,unit_cost:unit,total_cost:Number((quantity*unit).toFixed(2)),supplier:document.getElementById("partsSupplier").value.trim(),odometer:document.getElementById("partsOdometer").value?Number(document.getElementById("partsOdometer").value):null,notes:document.getElementById("partsNotes").value.trim()},editingPartId,"guardar el repuesto");
+        e.preventDefault();const quantity=Number(document.getElementById("partsQuantity").value);
+        const payload={vehicle_id:document.getElementById("partsVehicle").value,replacement_date:document.getElementById("partsDate").value,part_name:document.getElementById("partsName").value.trim(),action:document.getElementById("partsAction").value,quantity,supplier:document.getElementById("partsSupplier").value.trim(),odometer:document.getElementById("partsOdometer").value?Number(document.getElementById("partsOdometer").value):null,notes:document.getElementById("partsNotes").value.trim()};
+        if(!editingPartId)Object.assign(payload,{unit_cost:0,total_cost:0});
+        await saveFleetRecord("partsForm","vehicle_parts",payload,editingPartId,"guardar el repuesto");
     });
     document.getElementById("fuelTableBody").addEventListener("click",async e=>{
         const edit=e.target.closest("[data-edit-fuel]"),del=e.target.closest("[data-delete-fuel]");
@@ -2530,7 +2556,7 @@
     // FINANZAS
     // =====================================
     let financialReceivables=[], financialCollections=[], financialExpenses=[];
-    let financeFuel=[], financeMaintenance=[], financeParts=[], financePayroll=[], financeTrips=[];
+    let financeFuel=[], financeMaintenance=[], financeParts=[], financePayroll=[], financeTrips=[], financeSchoolPayments=[];
     let editingReceivableId=null, editingExpenseId=null;
     const financeToday=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
     const financeMoney=value=>formatQuetzales(Number(value||0));
@@ -2543,7 +2569,16 @@
         document.querySelectorAll("#view-finanzas .personal-panel").forEach(x=>x.classList.toggle("active",x.id==="finance-"+b.dataset.financeTab));
         if(b.dataset.financeTab==="reportes")renderFinanceReport();
     }));
-    const collectionTotal=id=>financialCollections.filter(x=>x.receivable_id===id).reduce((s,x)=>s+Number(x.amount||0),0);
+    const collectionTotal=id=>financialCollections.filter(x=>x.receivable_id===id&&x.status!=="Cancelado").reduce((s,x)=>s+Number(x.amount||0),0);
+    function renderCollections(){
+        const filter=document.getElementById("collectionStatusFilter").value;
+        const rows=financialCollections.filter(x=>(x.status||"Pagado")===(filter||x.status||"Pagado"));
+        document.getElementById("financialCollectionsTableBody").innerHTML=rows.length?rows.map(x=>{
+            const account=financialReceivables.find(r=>r.id===x.receivable_id);
+            const status=x.status||"Pagado";
+            return '<tr><td>'+(x.payment_date||"—")+'</td><td>'+escapeHtml(account?.client_name||"Cliente no disponible")+'</td><td>'+escapeHtml(x.reference||"—")+'</td><td>'+financeMoney(x.amount)+'</td><td><select class="field-control" data-collection-status="'+x.id+'"><option'+(status==="Pagado"?" selected":"")+' value="Pagado">Pagado</option><option'+(status==="Cancelado"?" selected":"")+' value="Cancelado">Cancelado</option></select></td></tr>';
+        }).join(""):'<tr><td colspan="5" class="empty-state">No hay cobros para este estado.</td></tr>';
+    }
     const receivableBalance=x=>Math.max(0,Number(x.amount)-collectionTotal(x.id));
     const receivableComputedStatus=x=>x.status==="Cancelada"?"Cancelada":receivableBalance(x)<=0.009?"Pagada":collectionTotal(x.id)>0?"Parcial":"Pendiente";
     function renderReceivables(){
@@ -2560,11 +2595,11 @@
     function renderExpenses(){
         const q=document.getElementById("expenseSearch").value.trim().toLowerCase(),st=document.getElementById("expenseStatusFilter").value;
         const rows=financialExpenses.filter(x=>(x.concept+" "+x.supplier+" "+x.category).toLowerCase().includes(q)&&(!st||x.status===st));
-        document.getElementById("expensesTableBody").innerHTML=rows.length?rows.map(x=>`<tr><td>${x.expense_date}</td><td>${escapeHtml(x.category)}</td><td><strong>${escapeHtml(x.concept)}</strong></td><td>${escapeHtml(x.supplier||"—")}</td><td>${financeMoney(x.amount)}</td><td><span class="status-pill">${x.status}</span></td><td>${x.payment_date||"—"}</td><td><div class="table-actions">${x.status==="Pendiente"?'<button class="table-action" data-pay-expense="'+x.id+'">Marcar pagado</button>':""}<button class="table-action" data-edit-expense="${x.id}">Editar</button><button class="table-action" data-delete-expense="${x.id}">Eliminar</button></div></td></tr>`).join(""):'<tr><td colspan="8" class="empty-state">No hay gastos adicionales registrados.</td></tr>';
+        document.getElementById("expensesTableBody").innerHTML=rows.length?rows.map(x=>`<tr><td>${x.expense_date}</td><td>${escapeHtml(x.category)}</td><td><strong>${escapeHtml(x.concept)}</strong></td><td>${escapeHtml(x.supplier||"—")}</td><td>${financeMoney(x.amount)}</td><td><select class="field-control" data-expense-status="${x.id}"><option value="Pendiente"${x.status==="Pendiente"?" selected":""}>Pendiente</option><option value="Pagado"${x.status==="Pagado"?" selected":""}>Pagado</option><option value="Cancelado"${x.status==="Cancelado"?" selected":""}>Cancelado</option></select></td><td>${x.payment_date||"—"}</td><td><div class="table-actions"><button class="table-action" data-edit-expense="${x.id}">Editar</button><button class="table-action" data-delete-expense="${x.id}">Eliminar</button></div></td></tr>`).join(""):'<tr><td colspan="8" class="empty-state">No hay gastos adicionales registrados.</td></tr>';
     }
     function financeInPeriod(date,period){return !period||String(date||"").startsWith(period);}
     function renderFinanceSummary(){
-        const income=financialCollections.reduce((s,x)=>s+Number(x.amount||0),0);
+        const income=financialCollections.filter(x=>x.status!=="Cancelado").reduce((s,x)=>s+Number(x.amount||0),0)+financeSchoolPayments.filter(x=>x.payment_status==="Realizado").reduce((s,x)=>s+Number(x.amount||0),0);
         const fleet=financeFuel.reduce((s,x)=>s+Number(x.total_cost||0),0)+financeMaintenance.filter(x=>x.status==="Completado").reduce((s,x)=>s+Number(x.cost||0),0)+financeParts.reduce((s,x)=>s+Number(x.total_cost||0),0);
         const payroll=financePayroll.filter(x=>x.status==="Pagada").reduce((s,x)=>s+Number(x.net_pay||0),0);
         const other=financialExpenses.filter(x=>x.status==="Pagado").reduce((s,x)=>s+Number(x.amount||0),0);
@@ -2577,7 +2612,7 @@
     }
     function renderFinanceReport(){
         const period=document.getElementById("financePeriodFilter").value;
-        const income=financialCollections.filter(x=>financeInPeriod(x.payment_date,period)).reduce((s,x)=>s+Number(x.amount||0),0);
+        const income=financialCollections.filter(x=>x.status!=="Cancelado"&&financeInPeriod(x.payment_date,period)).reduce((s,x)=>s+Number(x.amount||0),0)+financeSchoolPayments.filter(x=>x.payment_status==="Realizado"&&financeInPeriod(x.paid_at,period)).reduce((s,x)=>s+Number(x.amount||0),0);
         const fuel=financeFuel.filter(x=>financeInPeriod(x.entry_date,period)).reduce((s,x)=>s+Number(x.total_cost||0),0);
         const maintenance=financeMaintenance.filter(x=>x.status==="Completado"&&financeInPeriod(x.service_date,period)).reduce((s,x)=>s+Number(x.cost||0),0);
         const parts=financeParts.filter(x=>financeInPeriod(x.replacement_date,period)).reduce((s,x)=>s+Number(x.total_cost||0),0);
@@ -2594,14 +2629,15 @@
     }
     function generateFinanceReport(){
         const period=document.getElementById("financePeriodFilter").value;
-        const collections=financialCollections.filter(x=>financeInPeriod(x.payment_date,period));
+        const collections=financialCollections.filter(x=>x.status!=="Cancelado"&&financeInPeriod(x.payment_date,period));
+        const schoolPayments=financeSchoolPayments.filter(x=>x.payment_status==="Realizado"&&financeInPeriod(x.paid_at,period));
         const fuel=financeFuel.filter(x=>financeInPeriod(x.entry_date,period));
         const maintenance=financeMaintenance.filter(x=>x.status==="Completado"&&financeInPeriod(x.service_date,period));
         const parts=financeParts.filter(x=>financeInPeriod(x.replacement_date,period));
         const payroll=financePayroll.filter(x=>x.status==="Pagada"&&financeInPeriod(x.payment_date,period));
         const expenses=financialExpenses.filter(x=>x.status==="Pagado"&&financeInPeriod(x.payment_date,period));
         const sum=(items,key)=>items.reduce((total,item)=>total+Number(item[key]||0),0);
-        const incomeTotal=sum(collections,"amount");
+        const incomeTotal=sum(collections,"amount")+sum(schoolPayments,"amount");
         const fuelTotal=sum(fuel,"total_cost");
         const maintenanceTotal=sum(maintenance,"cost");
         const partsTotal=sum(parts,"total_cost");
@@ -2624,6 +2660,7 @@
             const account=financialReceivables.find(r=>r.id===item.receivable_id);
             detail.push([item.payment_date||"","Ingreso",account?"Cobro · "+(account.client_name||"Cliente"):"Cobro recibido",Number(item.amount||0)]);
         });
+        schoolPayments.forEach(item=>detail.push([String(item.paid_at||"").slice(0,10),"Ingreso","Pago de transporte escolar",Number(item.amount||0)]));
         fuel.forEach(item=>detail.push([item.entry_date||"","Egreso","Combustible",Number(item.total_cost||0)]));
         maintenance.forEach(item=>detail.push([item.service_date||"","Egreso","Mantenimiento completado",Number(item.cost||0)]));
         parts.forEach(item=>detail.push([item.replacement_date||"","Egreso","Repuestos",Number(item.total_cost||0)]));
@@ -2660,7 +2697,7 @@
         setTimeout(()=>URL.revokeObjectURL(url),1000);
     }
     document.getElementById("generateFinanceReportButton").addEventListener("click",generateFinanceReport);
-    function renderFinance(){renderReceivables();renderExpenses();renderFinanceSummary();renderFinanceReport();}
+    function renderFinance(){renderReceivables();renderCollections();renderExpenses();renderFinanceSummary();renderFinanceReport();}
     async function loadFinanceData(){
         try{
             const results=await Promise.all([
@@ -2671,13 +2708,15 @@
                 supabase.from("maintenance_records").select("service_date,cost,status"),
                 supabase.from("vehicle_parts").select("replacement_date,total_cost"),
                 supabase.from("payroll_records").select("payment_date,net_pay,status").is("deleted_at",null),
-                supabase.from("trips").select("id,date,origin,destination,service_type,income,status,responsible").neq("status","Cancelado").order("date",{ascending:false})
+                supabase.from("trips").select("id,date,origin,destination,service_type,income,status,responsible").neq("status","Cancelado").order("date",{ascending:false}),
+                supabase.from("school_student_payments").select("paid_at,amount,payment_status")
             ]);
             for(const r of results)if(r.error)throw r.error;
-            [financialReceivables,financialCollections,financialExpenses,financeFuel,financeMaintenance,financeParts,financePayroll,financeTrips]=results.map(r=>r.data||[]);
+            [financialReceivables,financialCollections,financialExpenses,financeFuel,financeMaintenance,financeParts,financePayroll,financeTrips,financeSchoolPayments]=results.map(r=>r.data||[]);
             renderFinance();
         }catch(error){showOperationError(error,"cargar la información financiera");}
     }
+    window.addEventListener("transport-finance-costs-updated",()=>loadFinanceData());
     function openReceivableModal(item=null){
         editingReceivableId=item?.id||null;
         const form=document.getElementById("receivableForm");form.reset();
@@ -2729,7 +2768,7 @@
             const d=new FormData(e.currentTarget),id=String(d.get("receivableId")),item=financialReceivables.find(x=>x.id===id),amount=Number(d.get("amount"));
             if(!item)throw Error("Selecciona una cuenta válida.");
             if(amount<=0||amount>receivableBalance(item)+0.009)throw Error("El abono debe ser mayor a cero y no puede superar el saldo pendiente.");
-            const p={receivable_id:id,amount,payment_date:String(d.get("paymentDate")),payment_method:String(d.get("paymentMethod")),reference:String(d.get("reference")||"").trim(),notes:String(d.get("notes")||"").trim(),created_by:currentUserId};
+            const p={receivable_id:id,amount,payment_date:String(d.get("paymentDate")),payment_method:String(d.get("paymentMethod")),reference:String(d.get("reference")||"").trim(),notes:String(d.get("notes")||"").trim(),status:"Pagado",created_by:currentUserId};
             const {error}=await supabase.from("financial_collections").insert(p);if(error)throw error;
             const newBalance=receivableBalance(item)-amount,newStatus=newBalance<=0.009?"Pagada":"Parcial";
             const update=await supabase.from("financial_receivables").update({status:newStatus}).eq("id",id);if(update.error)throw update.error;
@@ -2752,6 +2791,16 @@
         if(ed){openReceivableModal(financialReceivables.find(x=>x.id===ed.dataset.editReceivable));return;}
         if(del&&confirm("¿Eliminar esta cuenta y su historial de abonos?")){const {error}=await supabase.from("financial_receivables").delete().eq("id",del.dataset.deleteReceivable);if(error)showOperationError(error,"eliminar la cuenta");else await loadFinanceData();}
     });
+    document.getElementById("expensesTableBody").addEventListener("change",async e=>{
+        const select=e.target.closest("[data-expense-status]");if(!select)return;
+        const id=select.dataset.expenseStatus,status=select.value;
+        if(!confirm("¿Confirmas cambiar el estado de este gasto a "+status+"?")){await loadFinanceData();return;}
+        const old=financialExpenses.find(x=>x.id===id);
+        const payment_date=status==="Pagado"?(old?.payment_date||financeToday()):null;
+        const {error}=await supabase.from("financial_expenses").update({status,payment_date}).eq("id",id);
+        if(error){showOperationError(error,"actualizar el estado del gasto");await loadFinanceData();return;}
+        await loadFinanceData();
+    });
     document.getElementById("expensesTableBody").addEventListener("click",async e=>{
         const ed=e.target.closest("[data-edit-expense]"),del=e.target.closest("[data-delete-expense]"),pay=e.target.closest("[data-pay-expense]");
         if(ed){openExpenseModal(financialExpenses.find(x=>x.id===ed.dataset.editExpense));return;}
@@ -2762,6 +2811,24 @@
     document.getElementById("receivableStatusFilter").addEventListener("change",renderReceivables);
     document.getElementById("expenseSearch").addEventListener("input",renderExpenses);
     document.getElementById("expenseStatusFilter").addEventListener("change",renderExpenses);
+    document.getElementById("collectionStatusFilter").addEventListener("change",renderCollections);
+    document.getElementById("financialCollectionsTableBody").addEventListener("change",async e=>{
+        const select=e.target.closest("[data-collection-status]");if(!select)return;
+        const id=select.dataset.collectionStatus,status=select.value;
+        if(!confirm("¿Confirmas cambiar el estado de este cobro a "+status+"? Los totales se recalcularán sin duplicar movimientos.")){await loadFinanceData();return;}
+        const {error}=await supabase.from("financial_collections").update({status}).eq("id",id);
+        if(error){showOperationError(error,"actualizar el estado del cobro");await loadFinanceData();return;}
+        const collection=financialCollections.find(x=>x.id===id);
+        const account=financialReceivables.find(x=>x.id===collection?.receivable_id);
+        if(account&&account.status!=="Cancelada"){
+            const paid=financialCollections.filter(x=>x.receivable_id===account.id&&(x.id===id?status:(x.status||"Pagado"))!=="Cancelado").reduce((sum,x)=>sum+Number(x.amount||0),0);
+            const balance=Math.max(0,Number(account.amount)-paid);
+            const nextStatus=balance<=0.009?"Pagada":paid>0?"Parcial":"Pendiente";
+            const result=await supabase.from("financial_receivables").update({status:nextStatus}).eq("id",account.id);
+            if(result.error){showOperationError(result.error,"actualizar el saldo de la cuenta por cobrar");}
+        }
+        await loadFinanceData();
+    });
     document.getElementById("financePeriodFilter").addEventListener("change",renderFinanceReport);
     document.getElementById("receivableTrip").addEventListener("change",e=>{
         const trip=financeTrips.find(x=>x.id===e.target.value);
@@ -2798,11 +2865,10 @@
         const hasTrips=allowedModules.has("viajes");
         const hasFleet=allowedModules.has("flota");
         const hasPersonal=allowedModules.has("personal");
-        const hasFinance=allowedModules.has("finanzas");
         document.getElementById("homeVehicleCard").hidden=!(hasVehicles||hasFleet);
         document.getElementById("homeTripCard").hidden=!hasTrips;
         document.getElementById("homeEmployeeCard").hidden=!hasPersonal;
-        document.getElementById("homeIncomeCard").hidden=!hasFinance;
+        document.getElementById("homeIncomeCard").hidden=true;
 
         if(hasVehicles||hasFleet){
             const activeVehicles=vehicles.filter(v=>v.status!=="Inactivo").length;
@@ -2817,11 +2883,6 @@
         if(hasPersonal){
             document.getElementById("homeEmployeeTotal").textContent=employees.filter(e=>e.status==="Activo").length;
         }
-        if(hasFinance){
-            const received=financialCollections.filter(x=>String(x.payment_date||"").startsWith(month)).reduce((s,x)=>s+Number(x.amount||0),0);
-            document.getElementById("homeIncomeTotal").textContent=formatQuetzales(received);
-        }
-
         const alerts=[];
         if(hasTrips){
             trips.filter(t=>t.status==="Programado"&&t.date<today).forEach(t=>alerts.push({
@@ -2839,20 +2900,6 @@
             vehicles.filter(v=>v.status==="Mantenimiento").forEach(v=>alerts.push({
                 title:"Vehículo en mantenimiento",
                 detail:v.code+" · "+v.plate,date:today,action:"flota",actionLabel:"Ver flota"
-            }));
-        }
-        if(hasFinance){
-            financialReceivables.filter(x=>x.status!=="Cancelada"&&x.due_date&&x.due_date<=today&&receivableBalance(x)>0.009).forEach(x=>alerts.push({
-                title:x.due_date<today?"Cuenta por cobrar vencida":"Cuenta por cobrar vence hoy",
-                detail:x.client_name+" · Saldo "+financeMoney(receivableBalance(x)),
-                date:x.due_date,action:"finanzas",actionLabel:"Ver cobros"
-            }));
-        }
-        if(hasPersonal){
-            payrollRecords.filter(x=>x.status==="Pendiente").forEach(x=>alerts.push({
-                title:"Planilla pendiente de pago",
-                detail:employeeName(x.employeeId)+" · "+x.period.slice(0,7)+" · "+money(x.netPay),
-                date:x.period,action:"personal",actionLabel:"Ver planilla"
             }));
         }
         alerts.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
@@ -3061,7 +3108,7 @@
         <div class="form-field full"><label>Vehículo *</label><select id="fuelVehicle" required></select></div>
         <div class="form-field"><label>Fecha *</label><input id="fuelDate" type="date" required></div><div class="form-field"><label>Litros *</label><input id="fuelLiters" type="number" min=".01" step=".01" required></div>
         <div class="form-field"><label>Precio por litro (Q) *</label><input id="fuelPrice" type="number" min="0" step=".001" required></div><div class="form-field"><label>Costo total (Q)</label><input id="fuelCost" type="number" min="0" step=".01" readonly></div>
-        <div class="form-field"><label>Odómetro (km)</label><input id="fuelOdometer" type="number" min="0" step="1"></div><div class="form-field"><label>Proveedor / gasolinera</label><input id="fuelSupplier" maxlength="150"></div>
+        <div class="form-field"><label>Odómetro (km)</label><input id="fuelOdometer" type="number" min="0" step="1" required></div><div class="form-field"><label>Proveedor / gasolinera</label><input id="fuelSupplier" maxlength="150"></div>
         <div class="form-field full"><label>Observaciones</label><textarea id="fuelNotes" maxlength="1000"></textarea></div></div><div class="form-actions"><button class="secondary-button" type="button" data-close-fleet="fuelModal">Cancelar</button><button class="primary-button" type="submit">Guardar registro</button></div></form></div></div>
 
     <div class="modal-backdrop" id="maintenanceModal" aria-hidden="true"><div class="modal" role="dialog" aria-modal="true"><div class="modal-header"><h2 id="maintenanceModalTitle">Registrar mantenimiento</h2><button class="modal-close" type="button" data-close-fleet="maintenanceModal">×</button></div><form id="maintenanceForm"><div class="form-grid">
@@ -3069,7 +3116,7 @@
         <div class="form-field"><label>Fecha del servicio *</label><input id="maintenanceDate" type="date" required></div><div class="form-field"><label>Tipo de mantenimiento *</label><input id="maintenanceType" maxlength="100" required placeholder="Ej. Servicio preventivo"></div>
         <div class="form-field full"><label>Descripción</label><input id="maintenanceDescription" maxlength="250"></div>
         <div class="form-field"><label>Taller / proveedor</label><input id="maintenanceProvider" maxlength="150"></div><div class="form-field"><label>Costo (Q) *</label><input id="maintenanceCost" type="number" min="0" step=".01" required></div>
-        <div class="form-field"><label>Odómetro (km)</label><input id="maintenanceOdometer" type="number" min="0"></div><div class="form-field"><label>Próximo mantenimiento</label><input id="maintenanceNextDate" type="date"></div>
+        <div class="form-field"><label>Odómetro (km)</label><input id="maintenanceOdometer" type="number" min="0" step="1" required></div><div class="form-field"><label>Próximo mantenimiento</label><input id="maintenanceNextDate" type="date"></div>
         <div class="form-field"><label>Estado</label><select id="maintenanceStatus"><option>Pendiente</option><option>En proceso</option><option selected>Completado</option><option>Cancelado</option></select></div>
         <div class="form-field full"><label>Observaciones</label><textarea id="maintenanceNotes" maxlength="1000"></textarea></div></div><div class="form-actions"><button class="secondary-button" type="button" data-close-fleet="maintenanceModal">Cancelar</button><button class="primary-button" type="submit">Guardar mantenimiento</button></div></form></div></div>
 
@@ -3126,6 +3173,13 @@
                             <option value="Mantenimiento">Mantenimiento</option>
                             <option value="Inactivo">Inactivo</option>
                         </select>
+                    </div>
+                    <div class="form-field">
+                        <label for="vehicleServiceInterval">Intervalo de servicio (km)</label>
+                        <input id="vehicleServiceInterval" name="service_interval_km" type="number" min="1" step="1" placeholder="Ej. 10000">
+                    </div>
+                    <div class="form-field">
+                        <label><input id="vehicleIsSchoolBus" name="is_school_bus" type="checkbox"> Registrar como bus escolar</label>
                     </div>
                     <div class="form-field full">
                         <label for="vehicleNotes">Observaciones</label>
