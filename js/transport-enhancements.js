@@ -91,9 +91,8 @@ function securePersonalView() {
   if (tripTable) tripTable.querySelectorAll("th:nth-child(7),td:nth-child(7)").forEach(x => x.classList.add("ext-hidden"));
   document.querySelectorAll("#view-flota .stats-grid .stat-card").forEach(x => x.classList.add("ext-hidden"));
   ["fuelPrice","fuelCost","maintenanceCost","partsUnitCost","partsTotalCost","partsCalculatedTotal","tripIncomeInput"].forEach(id=>{
-    const field=$(id);if(field){const box=field.closest(".form-field");if(box)box.classList.add("ext-hidden");}
+    const field=$(id);if(field){const box=field.closest(".form-field");if(box)box.classList.add("ext-hidden");field.required=false;if(field.value==="")field.value="0";}
   });
-  if($("fuelPrice"))$("fuelPrice").required=false;
 }
 
 // ---------------- ABORDAJES ----------------
