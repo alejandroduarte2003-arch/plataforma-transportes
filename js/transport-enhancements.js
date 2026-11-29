@@ -502,8 +502,33 @@ async function initFinance() {
   fleetCostsCard.innerHTML='<h3>Costos operativos</h3><p class="ext-note">Actualiza aquí los costos de combustible, mantenimiento y repuestos. Los módulos operativos solo mostrarán datos de operación.</p><div id="extFinanceFleetCosts" class="ext-table"></div>';
   const grid=document.createElement("div");
   grid.className="ext-finance-grid";
-  grid.append(compensationCard,loansCard,payrollCard,schoolPaymentsCard,fleetCostsCard);
-  workspace.replaceChildren(grid);
+  const personalNav=document.createElement("div");
+  personalNav.className="finance-personal-nav";
+  personalNav.setAttribute("role","tablist");
+  personalNav.setAttribute("aria-label","Módulos de personal");
+  const personalModules=[
+    {key:"compensaciones",label:"Compensaciones",card:compensationCard},
+    {key:"prestamos",label:"Préstamos",card:loansCard},
+    {key:"planilla",label:"Planilla",card:payrollCard},
+    {key:"escolares",label:"Pagos escolares",card:schoolPaymentsCard},
+    {key:"costos",label:"Costos operativos",card:fleetCostsCard}
+  ];
+  const personalPanels=personalModules.map((module,index)=>{
+    const button=document.createElement("button");
+    button.type="button";button.textContent=module.label;button.dataset.financePersonalTab=module.key;
+    button.classList.toggle("active",index===0);personalNav.append(button);
+    const panel=document.createElement("section");
+    panel.className="finance-personal-panel";panel.dataset.financePersonalPanel=module.key;
+    panel.hidden=index!==0;panel.append(module.card);
+    return panel;
+  });
+  personalNav.addEventListener("click",event=>{
+    const button=event.target.closest("[data-finance-personal-tab]");if(!button)return;
+    personalNav.querySelectorAll("[data-finance-personal-tab]").forEach(item=>item.classList.toggle("active",item===button));
+    personalPanels.forEach(panel=>{panel.hidden=panel.dataset.financePersonalPanel!==button.dataset.financePersonalTab;});
+  });
+  grid.append(...personalPanels);
+  workspace.replaceChildren(personalNav,grid);
   await loadFinanceDataExt();
   window.addEventListener("transport-payroll-status-changed",async()=>{
     await loadFinanceDataExt();
