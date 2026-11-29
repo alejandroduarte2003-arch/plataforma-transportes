@@ -965,6 +965,7 @@
                                     <th>CÓDIGO</th>
                                     <th>PLACA</th>
                                     <th>TIPO</th>
+                                    <th>USO ESCOLAR</th>
                                     <th>MARCA / MODELO</th>
                                     <th>CAPACIDAD</th>
                                     <th>ESTADO</th>
@@ -972,7 +973,7 @@
                                 </tr>
                             </thead>
                             <tbody id="vehiclesTableBody">
-                                <tr><td colspan="7" class="empty-state">No hay vehículos registrados todavía.</td></tr>
+                                <tr><td colspan="8" class="empty-state">No hay vehículos registrados todavía.</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -1771,6 +1772,8 @@
             vehicleForm.elements.model.value = vehicle.model || "";
             vehicleForm.elements.status.value = vehicle.status || "Disponible";
             vehicleForm.elements.notes.value = vehicle.notes || "";
+            vehicleForm.elements.is_school_bus.checked = vehicle.isSchoolBus === true;
+            vehicleForm.elements.service_interval_km.value = vehicle.serviceIntervalKm ?? "";
         }
         vehicleModal.classList.add("open");
         vehicleModal.setAttribute("aria-hidden", "false");
@@ -1812,6 +1815,7 @@
                 <td>${escapeHtml(vehicle.code)}</td>
                 <td><strong>${escapeHtml(vehicle.plate)}</strong></td>
                 <td>${escapeHtml(vehicle.type)}</td>
+                <td>${vehicle.isSchoolBus ? '<span class="status-pill">Bus escolar</span>' : "—"}</td>
                 <td>${escapeHtml([vehicle.brand, vehicle.model].filter(Boolean).join(" ") || "—")}</td>
                 <td>${vehicle.capacity} pasajeros</td>
                 <td><span class="status-pill">${escapeHtml(vehicle.status)}</span></td>
@@ -1862,7 +1866,9 @@
                 brand: String(formData.get("brand")).trim(),
                 model: String(formData.get("model")).trim(),
                 status: String(formData.get("status")),
-                notes: String(formData.get("notes")).trim()
+                notes: String(formData.get("notes")).trim(),
+                is_school_bus: formData.get("is_school_bus") === "on",
+                service_interval_km: formData.get("service_interval_km") ? Number(formData.get("service_interval_km")) : null
             };
 
             const { error } = editingVehicleId
@@ -2045,7 +2051,9 @@
                 brand: item.brand || "",
                 model: item.model || "",
                 status: item.status,
-                notes: item.notes || ""
+                notes: item.notes || "",
+                isSchoolBus: item.is_school_bus === true,
+                serviceIntervalKm: item.service_interval_km ?? null
             }));
 
             trips = (tripResult.data || []).map(item => ({
@@ -2058,7 +2066,9 @@
                 serviceType: item.service_type,
                 income: Number(item.income || 0),
                 status: item.status,
-                notes: item.notes || ""
+                notes: item.notes || "",
+                isSchoolBus: item.is_school_bus === true,
+                serviceIntervalKm: item.service_interval_km ?? null
             }));
 
             boardings = (boardingResult.data || []).map(item => ({
@@ -2069,7 +2079,9 @@
                 time: item.time || "",
                 boardingPoint: item.boarding_point || "",
                 contact: item.contact || "",
-                notes: item.notes || ""
+                notes: item.notes || "",
+                isSchoolBus: item.is_school_bus === true,
+                serviceIntervalKm: item.service_interval_km ?? null
             }));
 
             renderVehicles();
@@ -2543,7 +2555,7 @@
         document.querySelectorAll("#view-finanzas .personal-panel").forEach(x=>x.classList.toggle("active",x.id==="finance-"+b.dataset.financeTab));
         if(b.dataset.financeTab==="reportes")renderFinanceReport();
     }));
-    const collectionTotal=id=>financialCollections.filter(x=>x.receivable_id===id).reduce((s,x)=>s+Number(x.amount||0),0);
+    const collectionTotal=id=>financialCollections.filter(x=>x.receivable_id===id&&x.status!=="Cancelado").reduce((s,x)=>s+Number(x.amount||0),0);
     const receivableBalance=x=>Math.max(0,Number(x.amount)-collectionTotal(x.id));
     const receivableComputedStatus=x=>x.status==="Cancelada"?"Cancelada":receivableBalance(x)<=0.009?"Pagada":collectionTotal(x.id)>0?"Parcial":"Pendiente";
     function renderReceivables(){
@@ -2564,7 +2576,7 @@
     }
     function financeInPeriod(date,period){return !period||String(date||"").startsWith(period);}
     function renderFinanceSummary(){
-        const income=financialCollections.reduce((s,x)=>s+Number(x.amount||0),0);
+        const income=financialCollections.filter(x=>x.status!=="Cancelado").reduce((s,x)=>s+Number(x.amount||0),0);
         const fleet=financeFuel.reduce((s,x)=>s+Number(x.total_cost||0),0)+financeMaintenance.filter(x=>x.status==="Completado").reduce((s,x)=>s+Number(x.cost||0),0)+financeParts.reduce((s,x)=>s+Number(x.total_cost||0),0);
         const payroll=financePayroll.filter(x=>x.status==="Pagada").reduce((s,x)=>s+Number(x.net_pay||0),0);
         const other=financialExpenses.filter(x=>x.status==="Pagado").reduce((s,x)=>s+Number(x.amount||0),0);
@@ -2577,7 +2589,7 @@
     }
     function renderFinanceReport(){
         const period=document.getElementById("financePeriodFilter").value;
-        const income=financialCollections.filter(x=>financeInPeriod(x.payment_date,period)).reduce((s,x)=>s+Number(x.amount||0),0);
+        const income=financialCollections.filter(x=>x.status!=="Cancelado"&&financeInPeriod(x.payment_date,period)).reduce((s,x)=>s+Number(x.amount||0),0);
         const fuel=financeFuel.filter(x=>financeInPeriod(x.entry_date,period)).reduce((s,x)=>s+Number(x.total_cost||0),0);
         const maintenance=financeMaintenance.filter(x=>x.status==="Completado"&&financeInPeriod(x.service_date,period)).reduce((s,x)=>s+Number(x.cost||0),0);
         const parts=financeParts.filter(x=>financeInPeriod(x.replacement_date,period)).reduce((s,x)=>s+Number(x.total_cost||0),0);
@@ -2594,7 +2606,7 @@
     }
     function generateFinanceReport(){
         const period=document.getElementById("financePeriodFilter").value;
-        const collections=financialCollections.filter(x=>financeInPeriod(x.payment_date,period));
+        const collections=financialCollections.filter(x=>x.status!=="Cancelado"&&financeInPeriod(x.payment_date,period));
         const fuel=financeFuel.filter(x=>financeInPeriod(x.entry_date,period));
         const maintenance=financeMaintenance.filter(x=>x.status==="Completado"&&financeInPeriod(x.service_date,period));
         const parts=financeParts.filter(x=>financeInPeriod(x.replacement_date,period));
@@ -2729,7 +2741,7 @@
             const d=new FormData(e.currentTarget),id=String(d.get("receivableId")),item=financialReceivables.find(x=>x.id===id),amount=Number(d.get("amount"));
             if(!item)throw Error("Selecciona una cuenta válida.");
             if(amount<=0||amount>receivableBalance(item)+0.009)throw Error("El abono debe ser mayor a cero y no puede superar el saldo pendiente.");
-            const p={receivable_id:id,amount,payment_date:String(d.get("paymentDate")),payment_method:String(d.get("paymentMethod")),reference:String(d.get("reference")||"").trim(),notes:String(d.get("notes")||"").trim(),created_by:currentUserId};
+            const p={receivable_id:id,amount,payment_date:String(d.get("paymentDate")),payment_method:String(d.get("paymentMethod")),reference:String(d.get("reference")||"").trim(),notes:String(d.get("notes")||"").trim(),status:"Pagado",created_by:currentUserId};
             const {error}=await supabase.from("financial_collections").insert(p);if(error)throw error;
             const newBalance=receivableBalance(item)-amount,newStatus=newBalance<=0.009?"Pagada":"Parcial";
             const update=await supabase.from("financial_receivables").update({status:newStatus}).eq("id",id);if(update.error)throw update.error;
@@ -2802,7 +2814,7 @@
         document.getElementById("homeVehicleCard").hidden=!(hasVehicles||hasFleet);
         document.getElementById("homeTripCard").hidden=!hasTrips;
         document.getElementById("homeEmployeeCard").hidden=!hasPersonal;
-        document.getElementById("homeIncomeCard").hidden=!hasFinance;
+        document.getElementById("homeIncomeCard").hidden=true;
 
         if(hasVehicles||hasFleet){
             const activeVehicles=vehicles.filter(v=>v.status!=="Inactivo").length;
@@ -3126,6 +3138,13 @@
                             <option value="Mantenimiento">Mantenimiento</option>
                             <option value="Inactivo">Inactivo</option>
                         </select>
+                    </div>
+                    <div class="form-field">
+                        <label for="vehicleServiceInterval">Intervalo de servicio (km)</label>
+                        <input id="vehicleServiceInterval" name="service_interval_km" type="number" min="1" step="1" placeholder="Ej. 10000">
+                    </div>
+                    <div class="form-field">
+                        <label><input id="vehicleIsSchoolBus" name="is_school_bus" type="checkbox"> Registrar como bus escolar</label>
                     </div>
                     <div class="form-field full">
                         <label for="vehicleNotes">Observaciones</label>
