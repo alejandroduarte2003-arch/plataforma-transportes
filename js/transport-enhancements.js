@@ -568,6 +568,12 @@ async function initFinance() {
       if(error)throw error;form.reset();await loadFinanceDataExt();notify("Pago escolar registrado en Finanzas.");
     }catch(error){fail("registrar el pago escolar",error);}finally{button.disabled=false;}
   });
+  $("extFinanceSchoolPayments").addEventListener("change",async e=>{
+    const select=e.target.closest("[data-school-payment-status]");if(!select)return;
+    const {error}=await supabase.from("school_student_payments").update({payment_status:select.value}).eq("id",select.dataset.schoolPaymentStatus);
+    if(error)return fail("actualizar el estado del pago escolar",error);
+    await loadFinanceDataExt();window.dispatchEvent(new CustomEvent("transport-finance-costs-updated"));
+  });
   $("extFinanceSchoolPayments").addEventListener("click",async e=>{
     const b=e.target.closest("[data-delete-school-payment]");if(!b)return;
     if(!confirm("¿Eliminar este pago escolar? Dejará de aparecer en los reportes financieros."))return;
@@ -668,7 +674,7 @@ async function loadFinanceDataExt() {
   employees=er.data||[];compensation=cr.data||[];loans=lr.data||[];payroll=pr.data||[];
   const schoolPayments=spr.data||[],schoolPeople=ssr.data||[];
   $("extFinanceSchoolPaymentStudent").innerHTML='<option value="">Seleccionar alumno</option>'+schoolPeople.map(x=>'<option value="'+x.id+'">'+esc(x.student_code||"")+" · "+esc(x.full_name)+'</option>').join("");
-  $("extFinanceSchoolPayments").innerHTML='<table><thead><tr><th>Fecha</th><th>ID alumno</th><th>Estudiante</th><th>Referencia</th><th>Ingreso</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>'+schoolPayments.map(p=>'<tr><td>'+esc(new Date(p.paid_at).toLocaleDateString("es-GT"))+'</td><td>'+esc(schoolPeople.find(x=>x.id===p.student_id)?.student_code||"—")+'</td><td>'+esc(schoolPeople.find(x=>x.id===p.student_id)?.full_name||"—")+'</td><td>'+esc(p.reference||"—")+'</td><td>'+money(p.amount)+'</td><td>'+esc(p.payment_status)+'</td><td><button class="ext-action light" data-delete-school-payment="'+p.id+'">Eliminar pago</button></td></tr>').join("")+'</tbody></table>';
+  $("extFinanceSchoolPayments").innerHTML='<table><thead><tr><th>Fecha</th><th>ID alumno</th><th>Estudiante</th><th>Referencia</th><th>Ingreso</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>'+schoolPayments.map(p=>'<tr><td>'+esc(new Date(p.paid_at).toLocaleDateString("es-GT"))+'</td><td>'+esc(schoolPeople.find(x=>x.id===p.student_id)?.student_code||"—")+'</td><td>'+esc(schoolPeople.find(x=>x.id===p.student_id)?.full_name||"—")+'</td><td>'+esc(p.reference||"—")+'</td><td>'+money(p.amount)+'</td><td><select class="field-control" data-school-payment-status="'+p.id+'"><option value="Realizado"'+(p.payment_status==="Realizado"?" selected":"")+' >Pagado</option><option value="Anulado"'+(p.payment_status==="Anulado"?" selected":"")+' >Cancelado</option></select></td><td><button class="ext-action light" data-delete-school-payment="'+p.id+'">Eliminar pago</button></td></tr>').join("")+'</tbody></table>';
   const opts='<option value="">Seleccionar trabajador</option>'+employees.map(x=>'<option value="'+x.id+'">'+esc(x.full_name)+'</option>').join("");
   $("extCompEmployee").innerHTML=opts;$("extLoanEmployee").innerHTML=opts;$("extPayrollEmployee").innerHTML=opts;
   $("extCompTable").innerHTML='<table><thead><tr><th>Trabajador</th><th>Sueldo mensual</th><th>Bono KPI mensual</th></tr></thead><tbody>'+compensation.map(x=>'<tr><td>'+esc(employees.find(e=>e.id===x.employee_id)?.full_name||"—")+'</td><td>'+money(x.monthly_base_salary)+'</td><td>'+money(x.monthly_kpi_bonus_max)+'</td></tr>').join("")+'</tbody></table>';
