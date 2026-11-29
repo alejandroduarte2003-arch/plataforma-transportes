@@ -978,6 +978,10 @@
                         </table>
                     </div>
                 </div>
+                <div class="panel" id="schoolBusVehiclesPanel" hidden>
+                    <div class="panel-heading"><h3>Buses registrados en bus escolar</h3><span>Vehículos asignados al transporte escolar</span></div>
+                    <div class="table-wrapper"><table><thead><tr><th>Código</th><th>Placa</th><th>Tipo</th><th>Intervalo de servicio</th><th>Estado</th></tr></thead><tbody id="schoolBusVehiclesList"></tbody></table></div>
+                </div>
 
             </section>
 
@@ -1807,9 +1811,15 @@
         document.getElementById("vehicleInactive").textContent =
             vehicles.filter(vehicle => vehicle.status === "Inactivo").length;
 
+        const schoolBusPanel=document.getElementById("schoolBusVehiclesPanel");
+        if(schoolBusPanel){
+            schoolBusPanel.hidden=!allowedModules.has("administracion");
+            const buses=vehicles.filter(v=>v.isSchoolBus);
+            document.getElementById("schoolBusVehiclesList").innerHTML=buses.length?buses.map(v=>'<tr><td>'+escapeHtml(v.code)+'</td><td>'+escapeHtml(v.plate)+'</td><td>'+escapeHtml(v.type)+'</td><td>'+(v.serviceIntervalKm?Number(v.serviceIntervalKm).toLocaleString("es-GT")+" km":"No configurado")+'</td><td>'+escapeHtml(v.status)+'</td></tr>').join(""):'<tr><td colspan="5" class="empty-state">No hay buses asignados al transporte escolar.</td></tr>';
+        }
         if (!filtered.length) {
             vehiclesTableBody.innerHTML =
-                '<tr><td colspan="7" class="empty-state">No se encontraron vehículos.</td></tr>';
+                '<tr><td colspan="8" class="empty-state">No se encontraron vehículos.</td></tr>';
             return;
         }
 
