@@ -2420,6 +2420,9 @@
         document.getElementById("partsTotalCost").textContent=fleetMoney(parts);
         document.getElementById("fleetTotalCost").textContent=fleetMoney(fuel+maint+parts);
         const costStats=document.querySelector("#view-flota > .stats-grid");if(costStats)costStats.hidden=!allowedModules.has("finanzas");
+        let privateFleetStyle=document.getElementById("privateFleetFinanceColumns");
+        if(!privateFleetStyle){privateFleetStyle=document.createElement("style");privateFleetStyle.id="privateFleetFinanceColumns";document.head.appendChild(privateFleetStyle);}
+        privateFleetStyle.textContent=allowedModules.has("finanzas")?"":"#fleet-fuel th:nth-child(4),#fleet-fuel th:nth-child(5),#fleet-maintenance th:nth-child(5),#fleet-parts th:nth-child(6){display:none!important}";
     }
     function renderFuel(){
         const q=document.getElementById("fuelSearch").value.trim().toLowerCase(),period=document.getElementById("fuelPeriodFilter").value;
