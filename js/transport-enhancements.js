@@ -497,9 +497,12 @@ async function initFinance() {
   const schoolPaymentsCard=document.createElement("div");
   schoolPaymentsCard.className="ext-card ext-finance-card-wide";
   schoolPaymentsCard.innerHTML='<h3>Ingresos de transporte escolar</h3><p class="ext-note">Registra y administra los pagos escolares desde Finanzas.</p><form id="extSchoolPaymentForm" class="ext-form"><label class="full">Alumno<select id="extFinanceSchoolPaymentStudent" name="student_id" required></select></label><label>Monto (Q)<input name="amount" type="number" min=".01" step=".01" required></label><label>Referencia<input name="reference" maxlength="160"></label><button class="full" type="submit">Registrar pago escolar</button></form><div id="extFinanceSchoolPayments" class="ext-table"></div>';
+  const fleetCostsCard=document.createElement("div");
+  fleetCostsCard.className="ext-card ext-finance-card-wide";
+  fleetCostsCard.innerHTML='<h3>Costos operativos</h3><p class="ext-note">Actualiza aquí los costos de combustible, mantenimiento y repuestos. Los módulos operativos solo mostrarán datos de operación.</p><div id="extFinanceFleetCosts" class="ext-table"></div>';
   const grid=document.createElement("div");
   grid.className="ext-finance-grid";
-  grid.append(compensationCard,loansCard,payrollCard,schoolPaymentsCard);
+  grid.append(compensationCard,loansCard,payrollCard,schoolPaymentsCard,fleetCostsCard);
   workspace.replaceChildren(grid);
   await loadFinanceDataExt();
   window.addEventListener("transport-payroll-status-changed",async()=>{
@@ -559,6 +562,26 @@ async function initFinance() {
       notify("Planilla guardada. Neto a pagar: "+money(saved.net_pay)+".");
       window.dispatchEvent(new CustomEvent("transport-payroll-saved",{detail:{employeeId:p.employee_id}}));
     }finally{button.disabled=false;button.textContent="Guardar planilla quincenal";}
+  });
+  $("extFinanceFleetCosts").addEventListener("click",async e=>{
+    const b=e.target.closest("[data-save-finance-cost]");if(!b)return;
+    const kind=b.dataset.saveFinanceCost,id=b.dataset.id;
+    const input=$("extFinanceFleetCosts").querySelector('[data-finance-cost="'+kind+'"][data-id="'+id+'"]');
+    const amount=Number(input?.value);if(!Number.isFinite(amount)||amount<0)return notify("Ingresa un costo válido.");
+    b.disabled=true;
+    try{
+      let result;
+      if(kind==="fuel"){
+        const gallons=Number(input.dataset.gallons||0),liters=Number(input.dataset.liters||0);
+        result=await supabase.from("fuel_entries").update({total_cost:amount,price_per_gallon:gallons>0?Number((amount/gallons).toFixed(4)):0,price_per_liter:liters>0?Number((amount/liters).toFixed(4)):0}).eq("id",id);
+      }else if(kind==="maintenance")result=await supabase.from("maintenance_records").update({cost:amount}).eq("id",id);
+      else if(kind==="parts"){
+        const quantity=Math.max(1,Number(input.dataset.quantity||1));
+        result=await supabase.from("vehicle_parts").update({total_cost:amount,unit_cost:Number((amount/quantity).toFixed(2))}).eq("id",id);
+      }
+      if(result?.error)throw result.error;
+      await loadFinanceDataExt();window.dispatchEvent(new CustomEvent("transport-finance-costs-updated"));notify("Costo actualizado en Finanzas.");
+    }catch(error){fail("actualizar el costo",error);}finally{b.disabled=false;}
   });
   $("extSchoolPaymentForm").addEventListener("submit",async e=>{
     e.preventDefault();const form=e.currentTarget,button=form.querySelector('[type="submit"]');if(button.disabled)return;button.disabled=true;
@@ -663,19 +686,30 @@ function calcLoanInstallment() {
   $("extLoanInstallment").value=terms>0?money(amount/terms):"";
 }
 async function loadFinanceDataExt() {
-  const [er,cr,lr,pr,spr,ssr]=await Promise.all([
+  const [er,cr,lr,pr,spr,ssr,fr,mr,vr,veh]=await Promise.all([
     supabase.from("employees").select("id,full_name,position,status").order("full_name"),
     supabase.from("employee_compensation").select("*"),
     supabase.from("employee_loans").select("*").order("created_at",{ascending:false}),
     supabase.from("payroll_records").select("*").is("deleted_at",null).order("period",{ascending:false}),
     supabase.from("school_student_payments").select("*").order("paid_at",{ascending:false}),
-    supabase.from("school_students").select("id,student_code,full_name").order("full_name")
+    supabase.from("school_students").select("id,student_code,full_name").order("full_name"),
+    supabase.from("finance_fuel_entries").select("id,vehicle_id,entry_date,gallons,liters,total_cost").order("entry_date",{ascending:false}),
+    supabase.from("finance_maintenance_records").select("id,vehicle_id,service_date,maintenance_type,cost").order("service_date",{ascending:false}),
+    supabase.from("finance_vehicle_parts").select("id,vehicle_id,replacement_date,part_name,quantity,total_cost").order("replacement_date",{ascending:false}),
+    supabase.from("vehicles").select("id,code,plate")
   ]);
-  for(const r of [er,cr,lr,pr,spr,ssr])if(r.error)throw r.error;
+  for(const r of [er,cr,lr,pr,spr,ssr,fr,mr,vr,veh])if(r.error)throw r.error;
   employees=er.data||[];compensation=cr.data||[];loans=lr.data||[];payroll=pr.data||[];
-  const schoolPayments=spr.data||[],schoolPeople=ssr.data||[];
+  const schoolPayments=spr.data||[],schoolPeople=ssr.data||[],fuelCosts=fr.data||[],maintenanceCosts=mr.data||[],partCosts=vr.data||[];
+  vehicles=veh.data||[];
   $("extFinanceSchoolPaymentStudent").innerHTML='<option value="">Seleccionar alumno</option>'+schoolPeople.map(x=>'<option value="'+x.id+'">'+esc(x.student_code||"")+" · "+esc(x.full_name)+'</option>').join("");
   $("extFinanceSchoolPayments").innerHTML='<table><thead><tr><th>Fecha</th><th>ID alumno</th><th>Estudiante</th><th>Referencia</th><th>Ingreso</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>'+schoolPayments.map(p=>'<tr><td>'+esc(new Date(p.paid_at).toLocaleDateString("es-GT"))+'</td><td>'+esc(schoolPeople.find(x=>x.id===p.student_id)?.student_code||"—")+'</td><td>'+esc(schoolPeople.find(x=>x.id===p.student_id)?.full_name||"—")+'</td><td>'+esc(p.reference||"—")+'</td><td>'+money(p.amount)+'</td><td><select class="field-control" data-school-payment-status="'+p.id+'"><option value="Realizado"'+(p.payment_status==="Realizado"?" selected":"")+' >Pagado</option><option value="Anulado"'+(p.payment_status==="Anulado"?" selected":"")+' >Cancelado</option></select></td><td><button class="ext-action light" data-delete-school-payment="'+p.id+'">Eliminar pago</button></td></tr>').join("")+'</tbody></table>';
+  const costRows=[
+    ...fuelCosts.map(x=>({kind:"fuel",id:x.id,date:x.entry_date,vehicle:x.vehicle_id,concept:"Combustible",amount:x.total_cost,gallons:x.gallons,liters:x.liters})),
+    ...maintenanceCosts.map(x=>({kind:"maintenance",id:x.id,date:x.service_date,vehicle:x.vehicle_id,concept:x.maintenance_type,amount:x.cost})),
+    ...partCosts.map(x=>({kind:"parts",id:x.id,date:x.replacement_date,vehicle:x.vehicle_id,concept:x.part_name,amount:x.total_cost,quantity:x.quantity}))
+  ];
+  $("extFinanceFleetCosts").innerHTML='<table><thead><tr><th>Fecha</th><th>Vehículo</th><th>Concepto</th><th>Costo total (Q)</th><th></th></tr></thead><tbody>'+costRows.map(x=>'<tr><td>'+esc(x.date||"—")+'</td><td>'+esc(vehicles.find(v=>v.id===x.vehicle)?.code||"—")+'</td><td>'+esc(x.concept)+'</td><td><input class="field-control" type="number" min="0" step=".01" data-finance-cost="'+x.kind+'" data-id="'+x.id+'" data-gallons="'+(x.gallons||0)+'" data-liters="'+(x.liters||0)+'" data-quantity="'+(x.quantity||1)+'" value="'+Number(x.amount||0).toFixed(2)+'"></td><td><button class="ext-action" data-save-finance-cost="'+x.kind+'" data-id="'+x.id+'">Guardar</button></td></tr>').join("")+'</tbody></table>';
   const opts='<option value="">Seleccionar trabajador</option>'+employees.map(x=>'<option value="'+x.id+'">'+esc(x.full_name)+'</option>').join("");
   $("extCompEmployee").innerHTML=opts;$("extLoanEmployee").innerHTML=opts;$("extPayrollEmployee").innerHTML=opts;
   $("extCompTable").innerHTML='<table><thead><tr><th>Trabajador</th><th>Sueldo mensual</th><th>Bono KPI mensual</th></tr></thead><tbody>'+compensation.map(x=>'<tr><td>'+esc(employees.find(e=>e.id===x.employee_id)?.full_name||"—")+'</td><td>'+money(x.monthly_base_salary)+'</td><td>'+money(x.monthly_kpi_bonus_max)+'</td></tr>').join("")+'</tbody></table>';
