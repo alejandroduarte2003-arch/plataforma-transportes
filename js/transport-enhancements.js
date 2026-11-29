@@ -51,7 +51,7 @@ async function init() {
     else {
       const { data, error } = await supabase.from("user_module_permissions").select("module_code,can_access").eq("user_id", userId);
       if (error) throw error;
-      (data || []).forEach(x => { if (x.can_access) allowed.add(x.module_code); });
+      (data || []).forEach(x => { if (x.can_access && x.module_code !== "finanzas") allowed.add(x.module_code); });
     }
     addStyle();
     if (allowed.has("abordajes")) {
@@ -64,7 +64,7 @@ async function init() {
       makePage("escolares", "Transporte escolar", "Expedientes de alumnos, seguimientos y registro de pagos.");
       await initSchool();
     }
-    if (allowed.has("finanzas")) await initFinance();
+    if (isAdmin && allowed.has("finanzas")) await initFinance();
     if (allowed.has("operaciones") && isAdmin) enableTripEditing();
     if (allowed.has("flota")) enableGallonsFuel();
     securePersonalView();
@@ -559,6 +559,13 @@ async function initFinance() {
       window.dispatchEvent(new CustomEvent("transport-payroll-saved",{detail:{employeeId:p.employee_id}}));
     }finally{button.disabled=false;button.textContent="Guardar planilla quincenal";}
   });
+  $("extFinanceSchoolPayments").addEventListener("click",async e=>{
+    const b=e.target.closest("[data-delete-school-payment]");if(!b)return;
+    if(!confirm("¿Eliminar este pago escolar? Dejará de aparecer en los reportes financieros."))return;
+    const {error}=await supabase.from("school_student_payments").delete().eq("id",b.dataset.deleteSchoolPayment);
+    if(error)return fail("eliminar el pago escolar",error);
+    await loadFinanceDataExt();notify("Pago escolar eliminado.");
+  });
   $("extLoansTable").addEventListener("click",async e=>{
     const b=e.target.closest("[data-cancel-loan]");if(!b||b.disabled)return;
     if(!confirm("¿Cancelar este préstamo? El registro se conservará y dejará de generar descuentos futuros."))return;
@@ -651,7 +658,7 @@ async function loadFinanceDataExt() {
   for(const r of [er,cr,lr,pr,spr,ssr])if(r.error)throw r.error;
   employees=er.data||[];compensation=cr.data||[];loans=lr.data||[];payroll=pr.data||[];
   const schoolPayments=spr.data||[],schoolPeople=ssr.data||[];
-  $("extFinanceSchoolPayments").innerHTML='<table><thead><tr><th>Fecha</th><th>ID alumno</th><th>Estudiante</th><th>Referencia</th><th>Ingreso</th><th>Estado</th></tr></thead><tbody>'+schoolPayments.map(p=>'<tr><td>'+esc(new Date(p.paid_at).toLocaleDateString("es-GT"))+'</td><td>'+esc(schoolPeople.find(x=>x.id===p.student_id)?.student_code||"—")+'</td><td>'+esc(schoolPeople.find(x=>x.id===p.student_id)?.full_name||"—")+'</td><td>'+esc(p.reference||"—")+'</td><td>'+money(p.amount)+'</td><td>'+esc(p.payment_status)+'</td></tr>').join("")+'</tbody></table>';
+  $("extFinanceSchoolPayments").innerHTML='<table><thead><tr><th>Fecha</th><th>ID alumno</th><th>Estudiante</th><th>Referencia</th><th>Ingreso</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>'+schoolPayments.map(p=>'<tr><td>'+esc(new Date(p.paid_at).toLocaleDateString("es-GT"))+'</td><td>'+esc(schoolPeople.find(x=>x.id===p.student_id)?.student_code||"—")+'</td><td>'+esc(schoolPeople.find(x=>x.id===p.student_id)?.full_name||"—")+'</td><td>'+esc(p.reference||"—")+'</td><td>'+money(p.amount)+'</td><td>'+esc(p.payment_status)+'</td><td><button class="ext-action light" data-delete-school-payment="'+p.id+'">Eliminar pago</button></td></tr>').join("")+'</tbody></table>';
   const opts='<option value="">Seleccionar trabajador</option>'+employees.map(x=>'<option value="'+x.id+'">'+esc(x.full_name)+'</option>').join("");
   $("extCompEmployee").innerHTML=opts;$("extLoanEmployee").innerHTML=opts;$("extPayrollEmployee").innerHTML=opts;
   $("extCompTable").innerHTML='<table><thead><tr><th>Trabajador</th><th>Sueldo mensual</th><th>Bono KPI mensual</th></tr></thead><tbody>'+compensation.map(x=>'<tr><td>'+esc(employees.find(e=>e.id===x.employee_id)?.full_name||"—")+'</td><td>'+money(x.monthly_base_salary)+'</td><td>'+money(x.monthly_kpi_bonus_max)+'</td></tr>').join("")+'</tbody></table>';
