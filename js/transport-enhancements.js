@@ -495,7 +495,7 @@ async function initFinance() {
     '<button class="full" type="submit">Guardar planilla quincenal</button></form><div id="extPayrollTable" class="ext-table"></div>';
   const schoolPaymentsCard=document.createElement("div");
   schoolPaymentsCard.className="ext-card ext-finance-card-wide";
-  schoolPaymentsCard.innerHTML='<h3>Ingresos de transporte escolar</h3><p class="ext-note">Consulta aquí los pagos registrados desde el módulo de Transporte escolares.</p><div id="extFinanceSchoolPayments" class="ext-table"></div>';
+  schoolPaymentsCard.innerHTML='<h3>Ingresos de transporte escolar</h3><p class="ext-note">Registra y administra los pagos escolares desde Finanzas.</p><form id="extSchoolPaymentForm" class="ext-form"><label class="full">Alumno<select id="extFinanceSchoolPaymentStudent" name="student_id" required></select></label><label>Monto (Q)<input name="amount" type="number" min=".01" step=".01" required></label><label>Referencia<input name="reference" maxlength="160"></label><button class="full" type="submit">Registrar pago escolar</button></form><div id="extFinanceSchoolPayments" class="ext-table"></div>';
   const grid=document.createElement("div");
   grid.className="ext-finance-grid";
   grid.append(compensationCard,loansCard,payrollCard,schoolPaymentsCard);
@@ -558,6 +558,15 @@ async function initFinance() {
       notify("Planilla guardada. Neto a pagar: "+money(saved.net_pay)+".");
       window.dispatchEvent(new CustomEvent("transport-payroll-saved",{detail:{employeeId:p.employee_id}}));
     }finally{button.disabled=false;button.textContent="Guardar planilla quincenal";}
+  });
+  $("extSchoolPaymentForm").addEventListener("submit",async e=>{
+    e.preventDefault();const form=e.currentTarget,button=form.querySelector('[type="submit"]');if(button.disabled)return;button.disabled=true;
+    try{
+      const d=Object.fromEntries(new FormData(form).entries());
+      const amount=Number(d.amount);if(!d.student_id||!Number.isFinite(amount)||amount<=0)throw new Error("Selecciona un alumno e ingresa un monto válido.");
+      const {error}=await supabase.from("school_student_payments").insert({student_id:d.student_id,amount,reference:String(d.reference||"").trim(),paid_at:new Date().toISOString(),payment_status:"Realizado",enrollment_status:"Vigente",created_by:userId,request_key:crypto.randomUUID()});
+      if(error)throw error;form.reset();await loadFinanceDataExt();notify("Pago escolar registrado en Finanzas.");
+    }catch(error){fail("registrar el pago escolar",error);}finally{button.disabled=false;}
   });
   $("extFinanceSchoolPayments").addEventListener("click",async e=>{
     const b=e.target.closest("[data-delete-school-payment]");if(!b)return;
@@ -658,6 +667,7 @@ async function loadFinanceDataExt() {
   for(const r of [er,cr,lr,pr,spr,ssr])if(r.error)throw r.error;
   employees=er.data||[];compensation=cr.data||[];loans=lr.data||[];payroll=pr.data||[];
   const schoolPayments=spr.data||[],schoolPeople=ssr.data||[];
+  $("extFinanceSchoolPaymentStudent").innerHTML='<option value="">Seleccionar alumno</option>'+schoolPeople.map(x=>'<option value="'+x.id+'">'+esc(x.student_code||"")+" · "+esc(x.full_name)+'</option>').join("");
   $("extFinanceSchoolPayments").innerHTML='<table><thead><tr><th>Fecha</th><th>ID alumno</th><th>Estudiante</th><th>Referencia</th><th>Ingreso</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>'+schoolPayments.map(p=>'<tr><td>'+esc(new Date(p.paid_at).toLocaleDateString("es-GT"))+'</td><td>'+esc(schoolPeople.find(x=>x.id===p.student_id)?.student_code||"—")+'</td><td>'+esc(schoolPeople.find(x=>x.id===p.student_id)?.full_name||"—")+'</td><td>'+esc(p.reference||"—")+'</td><td>'+money(p.amount)+'</td><td>'+esc(p.payment_status)+'</td><td><button class="ext-action light" data-delete-school-payment="'+p.id+'">Eliminar pago</button></td></tr>').join("")+'</tbody></table>';
   const opts='<option value="">Seleccionar trabajador</option>'+employees.map(x=>'<option value="'+x.id+'">'+esc(x.full_name)+'</option>').join("");
   $("extCompEmployee").innerHTML=opts;$("extLoanEmployee").innerHTML=opts;$("extPayrollEmployee").innerHTML=opts;
